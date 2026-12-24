@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galeri Wedding — Fain Picture</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#07070b] text-zinc-100 min-h-screen">
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-zinc-950/75 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <a href="index.html" class="text-sm font-bold px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 transition">← Kembali ke Beranda</a>
+      <div class="flex items-center gap-2 text-xs">
+        <a href="galeri-wisuda.html" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15">Wisuda</a>
+        <a href="galeri-interior.html" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15">Interior</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 sm:py-12 space-y-6">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-amber-300">Fain Picture Gallery</span>
+      <h1 class="text-3xl sm:text-5xl font-bold mt-1">Galeri Foto Wedding</h1>
+      <p class="text-sm text-zinc-400 mt-1">20 koleksi foto wedding — klik foto untuk memperbesar.</p>
+    </div>
+    <div id="fc-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+  </main>
+
+  <div id="fc-lightbox" class="hidden fixed inset-0 z-50 bg-black/85 p-4 flex items-center justify-center">
+    <div class="max-w-4xl w-full rounded-3xl bg-zinc-900 border border-white/15 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <p id="fc-lightbox-caption" class="text-sm font-bold"></p>
+        <button type="button" id="fc-lightbox-close" class="px-3 py-1 rounded-lg bg-white/10 text-xs font-bold">✕ Tutup</button>
+      </div>
+      <div class="aspect-[16/10] rounded-2xl overflow-hidden bg-black">
+        <img id="fc-lightbox-img" src="" alt="" class="w-full h-full object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.FC_GALLERY_CONFIG = {
+      count: 20,
+      badge: 'WEDDING',
+      titlePrefix: 'Wedding',
+      folder: 'assets/wedding',
+      filePrefix: 'wedding'
+    };
+  </script>
+  <script src="galeri-kategori.js"></script>
+</body>
+</html>
