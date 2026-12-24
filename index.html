@@ -1,0 +1,3048 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fain Capture — Seleksi Foto Klien, Tanpa Ribet</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            accent: {
+              DEFAULT: 'var(--accent-color)',
+              soft: 'var(--accent-soft)',
+            },
+          },
+          boxShadow: {
+            soft: '0 10px 40px -10px rgba(0,0,0,0.08)',
+            glow: '0 0 0 4px rgba(16, 185, 129, 0.15)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --accent-color: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Smooth View Transitions */
+    .view-section {
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+
+    /* Accordion animation */
+    .faq-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease, opacity 0.3s ease;
+      opacity: 0;
+    }
+    .faq-item.open .faq-content {
+      max-height: 300px;
+      opacity: 1;
+    }
+    .faq-item.open .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Selection Accent Utility */
+    .bg-brand-accent { background-color: var(--accent-color); }
+    .text-brand-accent { color: var(--accent-color); }
+    .border-brand-accent { border-color: var(--accent-color); }
+    .ring-brand-accent { --tw-ring-color: var(--accent-color); }
+
+    /* Glassmorphism */
+    .glass {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .dark .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* Toast Notification */
+    #toast-container {
+      position: fixed;
+      top: 1.25rem;
+      right: 1.25rem;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      pointer-events: none;
+    }
+    .toast-item {
+      pointer-events: auto;
+      animation: slideInRight 0.25s ease-out;
+    }
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+
+    .fc-bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #f8fafc;
+}
+
+.fc-bg-slide {
+  position: absolute;
+  inset: -5%;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transform: scale(1.05) translate3d(0, 0, 0);
+  transition: opacity 1.8s ease, transform 12s ease-out;
+  filter: saturate(0.45) contrast(0.85) blur(3px);
+}
+
+html:not(.dark) .fc-bg-slide.is-active {
+  opacity: 0.14;
+  transform: scale(1) translate3d(-1%, -0.8%, 0);
+}
+
+html:not(.dark) .fc-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(244, 114, 182, 0.10), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(251, 146, 60, 0.08), transparent 50%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.88) 0%, rgba(241, 245, 249, 0.95) 100%);
+}
+
+html.dark .fc-bg-stage {
+  background: #0b0f17;
+}
+
+html.dark .fc-bg-slide {
+  filter: saturate(0.65) contrast(0.92) blur(2px);
+}
+
+html.dark .fc-bg-slide.is-active {
+  opacity: 0.22;
+  transform: scale(1) translate3d(-1%, -0.8%, 0);
+}
+
+html.dark .fc-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(244, 114, 182, 0.14), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(251, 146, 60, 0.12), transparent 50%),
+    linear-gradient(180deg, rgba(11, 15, 23, 0.78) 0%, rgba(11, 15, 23, 0.93) 100%);
+}
+
+.fc-bg-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body > *:not(.fc-bg-stage) {
+  position: relative;
+  z-index: 1;
+}
+
+#admin-pin-modal,
+#app-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+}
+
+#toast-container {
+  position: fixed !important;
+  z-index: 10000 !important;
+}
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 selection:bg-emerald-500/20 selection:text-emerald-700 dark:selection:text-emerald-300">
+
+<div class="fc-bg-stage" aria-hidden="true">
+  <div class="fc-bg-slide is-active" id="fc-bg-a"></div>
+  <div class="fc-bg-slide" id="fc-bg-b"></div>
+  <div class="fc-bg-vignette"></div>
+  <div class="fc-bg-grain"></div>
+</div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container"></div>
+
+  <!-- PROMO LIGHTBOX MODAL -->
+  <div id="promo-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4" onclick="closePromoLightbox()">
+    <button type="button" onclick="event.stopPropagation(); closePromoLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+      ✕
+    </button>
+    <button type="button" onclick="event.stopPropagation(); navPromoLightbox(-1)" class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+      ‹
+    </button>
+    <div class="max-w-4xl max-h-[85vh] flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+      <img id="promo-lightbox-img" src="" alt="Preview Promo" class="max-h-[78vh] w-auto rounded-2xl shadow-2xl object-contain" />
+      <span id="promo-lightbox-counter" class="text-xs font-semibold text-white/80 bg-black/50 px-3 py-1 rounded-full">1 / 1</span>
+    </div>
+    <button type="button" onclick="event.stopPropagation(); navPromoLightbox(1)" class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+      ›
+    </button>
+  </div>
+
+  <!-- ADMIN PIN LOGIN MODAL -->
+  <div id="admin-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-7 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 text-brand-accent flex items-center justify-center mb-4">
+        <i data-lucide="shield-lock" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-xl font-extrabold text-slate-900 dark:text-white">Akses Admin Terkunci</h3>
+      <p class="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Masukkan PIN Admin untuk membuka Dashboard Fotografer.
+      </p>
+
+      <form id="admin-pin-form" class="mt-6 space-y-4">
+        <input
+          id="admin-pin-input"
+          type="password"
+          inputmode="numeric"
+          maxlength="12"
+          autocomplete="off"
+          required
+          placeholder="••••••"
+          class="w-full px-4 py-3 text-center text-2xl tracking-[0.4em] font-mono font-bold rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+        <p class="text-[11px] text-slate-400 dark:text-slate-500">
+          PIN default: <span class="font-mono font-semibold text-slate-600 dark:text-slate-300">123456</span> (bisa diubah di Pengaturan Branding)
+        </p>
+        <div class="flex items-center gap-2.5 pt-1">
+          <button type="button" onclick="closeAdminPinModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Batal
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-accent text-white text-sm font-semibold hover:brightness-105 shadow-md shadow-emerald-500/20 transition inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="unlock" class="w-4 h-4"></i>
+            Buka Admin
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (Reusable, No alert()/confirm()) -->
+  <div id="app-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div id="app-modal-box" class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 transform transition-all">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div id="modal-icon-wrap" class="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <i id="modal-icon" data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Konfirmasi</h3>
+            <p id="modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></div>
+      <div id="modal-actions" class="mt-6 flex items-center justify-end gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 1. LANDING PAGE VIEW                                                   -->
+  <!-- ====================================================================== -->
+  <div id="view-landing" class="view-section">
+
+    <!-- STICKY GLASSMORPHIC NAVBAR -->
+    <header class="sticky top-0 z-40 glass border-b border-slate-200/70 dark:border-slate-800/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <!-- Logo -->
+        <a href="#top" class="flex items-center gap-2 group">
+          <span class="w-8 h-8 rounded-xl bg-brand-accent text-white flex items-center justify-center font-black text-sm shadow-sm">F</span>
+          <span class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Fain Capture<span class="text-brand-accent">.</span>
+          </span>
+        </a>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <a href="#fitur" class="hover:text-slate-900 dark:hover:text-white transition">Fitur</a>
+          <a href="#harga" class="hover:text-slate-900 dark:hover:text-white transition">Harga</a>
+          <a href="#faq" class="hover:text-slate-900 dark:hover:text-white transition">FAQ</a>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="toggleTheme()" title="Ganti Tema Dark/Light" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+
+          <button onclick="switchView('admin')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 shadow-sm transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard Admin</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    
+    <section id="fc-top-banner-slot" class="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 pb-4">
+  <div class="relative w-full overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl aspect-[16/9] sm:aspect-[21/9] lg:aspect-[24/9] max-h-[420px]">
+    <img
+      id="fc-hero-banner-img"
+      src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=80"
+      alt="Banner Fain Capture"
+      class="w-full h-full object-cover object-center"
+    />
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent"></div>
+  </div>
+</section>
+
+<section id="fc-brand-title" class="w-full py-10 sm:py-14 px-4 bg-white dark:bg-slate-950 text-center">
+  <h2
+    style="font-family: 'Cormorant Garamond', Georgia, serif;"
+    class="text-2xl sm:text-4xl md:text-5xl font-semibold tracking-[0.28em] bg-gradient-to-r from-amber-200 via-white to-pink-200 bg-clip-text text-transparent uppercase"
+  >
+    FAIN CAPTURE
+  </h2>
+</section>
+
+    <!-- HERO / SELEKSI FOTO KLIEN (TINGGI SEJAJAR) -->
+<section class="relative overflow-hidden rounded-3xl border border-white/10 bg-[#09090f] px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-10">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+    <!-- KIRI: TEKS & CTA -->
+    <div class="lg:col-span-6 flex flex-col justify-center space-y-4">
+      <div class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300">
+        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        Fain Picture · Seleksi Foto Klien
+      </div>
+
+      <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
+        Seleksi foto klien, <span class="bg-gradient-to-r from-pink-400 via-amber-300 to-yellow-300 bg-clip-text text-transparent">tanpa ribet.</span>
+      </h2>
+
+      <p class="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-xl">
+        Cukup tempel link folder Google Drive kamu. Tanpa upload ulang, klien bisa langsung memilih foto estetik lewat HP—hasilnya otomatis rapi dan siap masuk Lightroom.
+      </p>
+
+      <div class="pt-1 flex flex-wrap items-center gap-3">
+        <a
+          href="portofolio.html"
+          class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-2.5 transition"
+        >
+          Portofolio
+        </a>
+      </div>
+
+      <div class="pt-2 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
+        <span>✓ Tanpa upload ulang</span>
+        <span>✓ Bermerek studio sendiri</span>
+        <span>✓ Export ke Lightroom</span>
+      </div>
+    </div>
+
+    <!-- KANAN: 1 FOTO LANDSCAPE SEJAJAR TEKS KIRI -->
+<div class="lg:col-span-4 flex items-center">
+  <div class="relative w-full rounded-3xl border border-white/15 bg-zinc-900/80 p-2 shadow-2xl overflow-hidden">
+    <div class="relative w-full aspect-[16/9] lg:aspect-auto lg:h-[240px] rounded-2xl overflow-hidden bg-zinc-950">
+      <img
+        src="StarLight.jpeg"
+        alt="Showcase Fain Picture"
+        class="w-full h-full object-cover object-center"
+      />
+    </div>
+    <div class="mt-2 flex items-center justify-between px-2 pb-0.5 text-xs text-zinc-300">
+      <span class="inline-flex items-center gap-2 font-medium">
+        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        Fain Picture Showcase
+      </span>
+      <span class="text-amber-300 font-semibold">Editorial Frame</span>
+    </div>
+  </div>
+</div>
+  </div>
+</section>
+
+    <!-- SECTION MASALAH: WHATSAPP VS Fain Capture -->
+    <section class="py-16 lg:py-24 bg-white dark:bg-slate-900/50 border-y border-slate-200/70 dark:border-slate-800/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+          <p class="text-xs font-bold uppercase tracking-widest text-rose-500 mb-2">Masalah Klasik Fotografer</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Capek rekap nomor foto dari chat WhatsApp?</h2>
+          <p class="mt-3 text-slate-600 dark:text-slate-400">Bandingkan cara lama yang bikin salah edit dengan alur rapi bersama Fain Capture.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 lg:gap-8">
+          <!-- Cara Lama (WA) -->
+          <div class="rounded-3xl border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/40 dark:bg-rose-950/15 p-6 sm:p-8">
+            <div class="flex items-center justify-between mb-6">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                  <i data-lucide="message-circle-warning" class="w-5 h-5"></i>
+                </span>
+                <h3 class="font-bold text-lg text-slate-900 dark:text-white">Cara Lama (Via Chat)</h3>
+              </div>
+              <span class="text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-900/40 px-2.5 py-1 rounded-full">Berantakan</span>
+            </div>
+
+            <div class="space-y-3 text-sm">
+              <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-white dark:bg-slate-800 p-3.5 shadow-sm border border-slate-100 dark:border-slate-700">
+                "Mas, foto yang mau diedit IMG_0012, terus yang lagi ketawa baju putih itu nomer berapa ya?"
+                <div class="text-[10px] text-slate-400 mt-1 text-right">14:12</div>
+              </div>
+              <div class="max-w-[85%] ml-auto rounded-2xl rounded-tr-sm bg-emerald-100 dark:bg-emerald-900/40 p-3.5 shadow-sm">
+                "Bisa tolong kirim daftar nomor lengkapnya ya kak, soalnya ada 400 foto di Drive..."
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 text-right">14:18</div>
+              </div>
+              <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-white dark:bg-slate-800 p-3.5 shadow-sm border border-slate-100 dark:border-slate-700">
+                "Oke: 0014, 0019, eh 0019 gajadi ganti 0021, terus foto mama yg di pelaminan..."
+                <div class="text-[10px] text-slate-400 mt-1 text-right">19:45</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Solusi Fain Capture -->
+          <div class="rounded-3xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/15 p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                  </span>
+                  <h3 class="font-bold text-lg text-slate-900 dark:text-white">Dengan Fain Capture</h3>
+                </div>
+                <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/40 px-2.5 py-1 rounded-full">Otomatis Rapi</span>
+              </div>
+
+              <div class="space-y-4">
+                <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40 shadow-sm">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 text-brand-accent shrink-0 mt-0.5"></i>
+                  <div>
+                    <p class="font-semibold text-sm">Klien tinggal klik foto di HP</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Tanpa install aplikasi, tanpa login, dan ada batas maksimal pilihan otomatis.</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40 shadow-sm">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 text-brand-accent shrink-0 mt-0.5"></i>
+                  <div>
+                    <p class="font-semibold text-sm">Hasil otomatis rapi & terdata</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Tidak ada lagi salah ketik nomor file atau revisi membingungkan.</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40 shadow-sm">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 text-brand-accent shrink-0 mt-0.5"></i>
+                  <div>
+                    <p class="font-semibold text-sm">1-Klik Salin untuk Lightroom</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Paste daftar file langsung ke filter pencarian Lightroom atau Explorer.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION FITUR UNGGULAN (KENAPA Fain Capture) -->
+    <section id="fitur" class="py-16 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-14">
+          <p class="text-xs font-bold uppercase tracking-widest text-brand-accent mb-2">Kenapa Fain Capture?</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Didesain khusus untuk workflow fotografer modern</h2>
+          <p class="mt-3 text-slate-600 dark:text-slate-400">Hemat berjam-jam waktu kerja dan berikan pengalaman premium ke setiap klienmu.</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-soft transition">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 text-brand-accent flex items-center justify-center mb-4">
+              <i data-lucide="message-square-off" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1.5">Akhiri seleksi via chat</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Semua pilihan foto terekam rapi lengkap dengan status selesai dan tanggal deadline.</p>
+          </div>
+
+          <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-soft transition">
+            <div class="w-11 h-11 rounded-2xl bg-sky-500/10 text-sky-500 flex items-center justify-center mb-4">
+              <i data-lucide="cloud-off" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1.5">Tanpa upload foto</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Cukup gunakan link folder Google Drive yang sudah ada. Hemat kuota dan waktu berjam-jam.</p>
+          </div>
+
+          <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-soft transition">
+            <div class="w-11 h-11 rounded-2xl bg-violet-500/10 text-violet-500 flex items-center justify-center mb-4">
+              <i data-lucide="heart" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1.5">Klien memilih dengan nyaman</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Tersedia mode Grid maupun mode Swipe fokus satu per satu seperti aplikasi galeri modern.</p>
+          </div>
+
+          <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-soft transition">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-4">
+              <i data-lucide="images" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1.5">Album kenangan estetik</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Setiap galeri klien tampil bersih, minimalis, dan siap dibagikan ulang ke keluarga.</p>
+          </div>
+
+          <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-soft transition">
+            <div class="w-11 h-11 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mb-4">
+              <i data-lucide="zap" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1.5">Cepat di HP klien</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Ringan dibuka di smartphone tanpa loading berat dan tanpa wajib membuat akun.</p>
+          </div>
+
+          <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-soft transition">
+            <div class="w-11 h-11 rounded-2xl bg-teal-500/10 text-teal-500 flex items-center justify-center mb-4">
+              <i data-lucide="palette" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-lg mb-1.5">Bermerek studiomu</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Sesuaikan nama studio dan warna aksen sendiri di pengaturan agar tampil eksklusif.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION FITUR PRO (HIGHLIGHT INTERAKTIF) -->
+    <section class="py-16 lg:py-24 bg-slate-900 text-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold mb-3">
+              <i data-lucide="crown" class="w-3.5 h-3.5"></i> Fitur Pro Studio
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Lebih dari sekadar galeri seleksi</h2>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex flex-wrap gap-2 mb-8" id="pro-feature-tabs">
+          <button onclick="selectProTab('sortir')" data-tab="sortir" class="pro-tab active px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-white transition">Sortir Otomatis & Foto</button>
+          <button onclick="selectProTab('picker')" data-tab="picker" class="pro-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Fain Capture Picker (RAW)</button>
+          <button onclick="selectProTab('jpg')" data-tab="jpg" class="pro-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Download Pilihan JPG</button>
+          <button onclick="selectProTab('konten')" data-tab="konten" class="pro-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Bikin Konten & Reels</button>
+          <button onclick="selectProTab('portofolio')" data-tab="portofolio" class="pro-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Website Portofolio</button>
+          <button onclick="selectProTab('book')" data-tab="book" class="pro-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Fain CaptureBook</button>
+        </div>
+
+        <!-- Content Panel -->
+        <div id="pro-feature-panel" class="rounded-3xl bg-slate-800/70 border border-slate-700/80 p-6 sm:p-10 grid md:grid-cols-12 gap-8 items-center">
+          <!-- Dynamically updated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION PRICING -->
+    <section id="harga" class="py-16 lg:py-24 bg-white dark:bg-slate-900/50 border-y border-slate-200/70 dark:border-slate-800/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-14">
+          <p class="text-xs font-bold uppercase tracking-widest text-brand-accent mb-2">Harga Transparan</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Pilih paket sesuai kebutuhan studiomu</h2>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6 items-stretch">
+          <!-- Free -->
+          <div class="rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-7 flex flex-col justify-between">
+            <div>
+              <h3 class="font-bold text-lg">Free</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Cocok untuk mencoba pertama kali</p>
+              <div class="mt-5 flex items-baseline gap-1">
+                <span class="text-4xl font-black">Rp0</span>
+                <span class="text-sm text-slate-500">/bulan</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-accent"></i> 5 galeri seleksi / bulan</li>
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-accent"></i> Bermerek studio sendiri</li>
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-accent"></i> 1× coba Picker gratis</li>
+              </ul>
+            </div>
+            <button onclick="switchView('admin')" class="mt-8 w-full py-3 rounded-2xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              Mulai Gratis
+            </button>
+          </div>
+
+          <!-- Fain Capture Pro (Populer) -->
+          <div class="relative rounded-3xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 p-7 shadow-2xl flex flex-col justify-between ring-2 ring-emerald-500">
+            <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-brand-accent text-white text-[11px] font-bold uppercase tracking-wider shadow">
+              Paling Populer
+            </span>
+            <div>
+              <h3 class="font-bold text-lg">Fain Capture Pro</h3>
+              <p class="text-xs text-slate-300 dark:text-slate-500 mt-1">Untuk fotografer & studio aktif</p>
+              <div class="mt-5 flex items-baseline gap-1">
+                <span class="text-4xl font-black">Rp25.000</span>
+                <span class="text-sm opacity-70">/bulan</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm opacity-90">
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i> Galeri tanpa batas</li>
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i> Sortir Foto & Export Lightroom</li>
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i> Custom branding & warna aksen</li>
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i> Mode Swipe & Unduh Laporan</li>
+              </ul>
+            </div>
+            <button onclick="switchView('admin'); showToast('Paket Fain Capture Pro aktif di Dashboard Demo!', 'success')" class="mt-8 w-full py-3 rounded-2xl bg-brand-accent text-white font-semibold text-sm hover:brightness-105 transition">
+              Pilih Fain Capture Pro
+            </button>
+          </div>
+
+          <!-- Kredit Galeri -->
+          <div class="rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-7 flex flex-col justify-between">
+            <div>
+              <h3 class="font-bold text-lg">Kredit Galeri</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Bayar per proyek tanpa langganan</p>
+              <div class="mt-5 flex items-baseline gap-1">
+                <span class="text-4xl font-black">Rp10.000</span>
+                <span class="text-sm text-slate-500">/galeri</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-accent"></i> Tidak hangus setiap bulan</li>
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-accent"></i> Semua fitur seleksi klien</li>
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-accent"></i> Export daftar Lightroom</li>
+              </ul>
+            </div>
+            <button onclick="showToast('Simulasi pembelian kredit galeri berhasil!', 'info')" class="mt-8 w-full py-3 rounded-2xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              Beli Kredit
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION FAQ -->
+    <section id="faq" class="py-16 lg:py-24">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+          <p class="text-xs font-bold uppercase tracking-widest text-brand-accent mb-2">FAQ</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Pertanyaan yang sering ditanyakan</h2>
+        </div>
+
+        <div class="space-y-3" id="faq-list">
+          <div class="faq-item rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <button onclick="toggleFaq(this)" class="w-full px-6 py-4 flex items-center justify-between text-left font-semibold text-sm sm:text-base">
+              <span>Apakah saya harus upload ulang foto ke Fain Capture?</span>
+              <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 transition-transform"></i>
+            </button>
+            <div class="faq-content px-6 pb-4 text-sm text-slate-600 dark:text-slate-400">
+              Tidak perlu. Kamu cukup menempelkan link folder Google Drive yang aksesnya dibuka (Anyone with the link). Foto akan dibaca langsung tanpa memakan penyimpanan tambahan.
+            </div>
+          </div>
+
+          <div class="faq-item rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <button onclick="toggleFaq(this)" class="w-full px-6 py-4 flex items-center justify-between text-left font-semibold text-sm sm:text-base">
+              <span>Apakah klien harus login atau install aplikasi?</span>
+              <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 transition-transform"></i>
+            </button>
+            <div class="faq-content px-6 pb-4 text-sm text-slate-600 dark:text-slate-400">
+              Tidak. Klien cukup membuka link galeri dari browser HP atau laptop, langsung memilih foto sesuai batas maksimal, dan menekan tombol Kirim Pilihan.
+            </div>
+          </div>
+
+          <div class="faq-item rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <button onclick="toggleFaq(this)" class="w-full px-6 py-4 flex items-center justify-between text-left font-semibold text-sm sm:text-base">
+              <span>Bagaimana cara memasukkan hasil pilihan ke Lightroom?</span>
+              <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 transition-transform"></i>
+            </button>
+            <div class="faq-content px-6 pb-4 text-sm text-slate-600 dark:text-slate-400">
+              Masuk ke Dashboard Admin → Tab Export Hasil (Fain Capture Picker), klik "Salin Daftar untuk Lightroom / Search", lalu tempel (Ctrl+V) di kolom Filter Text → Filename pada Adobe Lightroom.
+            </div>
+          </div>
+
+          <div class="faq-item rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <button onclick="toggleFaq(this)" class="w-full px-6 py-4 flex items-center justify-between text-left font-semibold text-sm sm:text-base">
+              <span>Apakah data galeri demo ini tersimpan?</span>
+              <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 transition-transform"></i>
+            </button>
+            <div class="faq-content px-6 pb-4 text-sm text-slate-600 dark:text-slate-400">
+              Ya! Seluruh galeri yang kamu buat, status sortir foto, pilihan klien, hingga pengaturan branding studio tersimpan otomatis di browser menggunakan localStorage.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<!-- SPECIALIZED PHOTOGRAPHY PACKAGES (INDEX) -->
+<section id="packages" class="max-w-7xl mx-auto px-3 sm:px-6 py-10 sm:py-12 space-y-8 sm:space-y-10">
+  <div>
+    <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Fain Picture Catalog</span>
+    <h2 class="text-2xl sm:text-4xl font-bold mt-1">Layanan <span class="bg-gradient-to-r from-pink-400 via-amber-300 to-yellow-300 bg-clip-text text-transparent">Unggulan</span></h2>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Klik <strong>Click here</strong> untuk membuka halaman galeri 20 foto tiap kategori.</p>
+  </div>
+
+  <!-- 1. JASA FOTO WISUDA -->
+  <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-lg">
+    <div class="lg:col-span-5 aspect-[4/3] rounded-2xl overflow-hidden bg-slate-900">
+      <img src="assets/wisuda/wisuda-01.jpg" alt="Jasa Foto Wisuda" class="w-full h-full object-cover" />
+    </div>
+    <div class="lg:col-span-7 space-y-3">
+      <div class="w-12 h-1 rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-yellow-300"></div>
+      <h3 class="text-2xl sm:text-3xl font-bold uppercase tracking-wide">Jasa Foto Wisuda</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Foto wisuda keluarga, wisuda outdoor, couple, atau grup kampus. Abadikan momen kelulusan bersama orang terdekat dengan hasil tajam dan hangat.
+      </p>
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <a href="galeri-wisuda.html" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs sm:text-sm font-bold hover:opacity-90 transition">
+          Click here
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. JASA FOTO INTERIOR -->
+  <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-lg">
+    <div class="lg:col-span-5 lg:order-2 aspect-[4/3] rounded-2xl overflow-hidden bg-slate-900">
+      <img src="assets/interior/interior-01.jpg" alt="Jasa Foto Interior" class="w-full h-full object-cover" />
+    </div>
+    <div class="lg:col-span-7 lg:order-1 space-y-3">
+      <div class="w-12 h-1 rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-yellow-300"></div>
+      <h3 class="text-2xl sm:text-3xl font-bold uppercase tracking-wide">Jasa Foto Interior</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Dokumentasi kafe, villa, rumah, kantor, dan showroom dengan perspektif lurus, pencahayaan seimbang, dan detail ruang yang siap dipakai katalog atau iklan.
+      </p>
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <a href="galeri-interior.html" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs sm:text-sm font-bold hover:opacity-90 transition">
+          Click here
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. JASA FOTO WEDDING -->
+  <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-lg">
+    <div class="lg:col-span-5 aspect-[4/3] rounded-2xl overflow-hidden bg-slate-900">
+      <img src="assets/wedding/wedding-01.jpg" alt="Jasa Foto Wedding" class="w-full h-full object-cover" />
+    </div>
+    <div class="lg:col-span-7 space-y-3">
+      <div class="w-12 h-1 rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-yellow-300"></div>
+      <h3 class="text-2xl sm:text-3xl font-bold uppercase tracking-wide">Jasa Foto Wedding</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Liputan akad, resepsi, intimate wedding, dan sesi keluarga dengan sentuhan candid emosional serta color grading hangat yang tahan lama.
+      </p>
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <a href="galeri-wedding.html" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs sm:text-sm font-bold hover:opacity-90 transition">
+          Click here
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+    <!-- FOOTER LENGKAP -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 pt-14 pb-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-12 border-b border-slate-200 dark:border-slate-800">
+          <div class="lg:col-span-2">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="w-8 h-8 rounded-xl bg-brand-accent text-white flex items-center justify-center font-black text-sm">P</span>
+              <span class="text-xl font-extrabold tracking-tight">Fain Capture<span class="text-brand-accent">.</span></span>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed">
+              Platform seleksi foto klien berbasis Google Drive yang membantu fotografer bekerja lebih cepat, rapi, dan profesional.
+            </p>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm mb-3">Jelajahi</h4>
+            <ul class="space-y-2 text-sm text-slate-500 dark:text-slate-400">
+              <li><a href="#fitur" class="hover:text-brand-accent">Fitur Unggulan</a></li>
+              <li><a href="#harga" class="hover:text-brand-accent">Harga</a></li>
+              <li><a href="#faq" class="hover:text-brand-accent">FAQ</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm mb-3">Untuk Fotografer</h4>
+            <ul class="space-y-2 text-sm text-slate-500 dark:text-slate-400">
+              <li><button onclick="switchView('admin')" class="hover:text-brand-accent">Dashboard Admin</button></li>
+              <li><button onclick="openClientDemo()" class="hover:text-brand-accent">Demo Galeri Klien</button></li>
+              <li><button onclick="switchView('admin'); switchAdminTab('picker')" class="hover:text-brand-accent">Fain Capture Picker</button></li>
+              <li><button onclick="switchView('admin'); switchAdminTab('sortir')" class="hover:text-brand-accent">Sortir Foto</button></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm mb-3">Legal & Support</h4>
+            <ul class="space-y-2 text-sm text-slate-500 dark:text-slate-400">
+              <li><a href="#" onclick="event.preventDefault(); showToast('Kebijakan Privasi Fain Capture', 'info')" class="hover:text-brand-accent">Privacy Policy</a></li>
+              <li><a href="#" onclick="event.preventDefault(); showToast('Syarat & Ketentuan Layanan', 'info')" class="hover:text-brand-accent">Terms of Service</a></li>
+              <li><a href="#" onclick="event.preventDefault(); showToast('Hubungi halo@Fain Capture.app', 'info')" class="hover:text-brand-accent">WhatsApp & Email</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <p>© 2026 Fain Capture. Hak cipta dilindungi.</p>
+          <p>Dibuat dengan penuh cinta untuk fotografer Indonesia.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 2. DASHBOARD ADMIN FOTOGRAFER VIEW                                     -->
+  <!-- ====================================================================== -->
+  <div id="view-admin" class="view-section hidden min-h-screen flex flex-col">
+
+    <!-- Admin Topbar -->
+    <header class="sticky top-0 z-40 glass border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-base sm:text-lg tracking-tight" id="admin-header-studio">Fain Capture</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">PRO</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Dashboard Admin Fotografer</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="toggleTheme()" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+          <button onclick="logoutAdmin()" title="Kunci Dashboard Admin" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Kunci / Keluar</span>
+          </button>
+          <button onclick="switchAdminTab('create')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-accent text-white text-xs sm:text-sm font-semibold hover:brightness-105 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Galeri Baru</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+      <!-- Ringkasan Statistik -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 mb-7">
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-2">
+            <span>Total Galeri Aktif</span>
+            <i data-lucide="folder-open" class="w-4 h-4 text-brand-accent"></i>
+          </div>
+          <p id="stat-total-galleries" class="text-2xl sm:text-3xl font-black">0</p>
+        </div>
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-2">
+            <span>Total Foto Terpilih</span>
+            <i data-lucide="check-square" class="w-4 h-4 text-sky-500"></i>
+          </div>
+          <p id="stat-total-selected" class="text-2xl sm:text-3xl font-black">0</p>
+        </div>
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-2">
+            <span>Galeri Selesai</span>
+            <i data-lucide="badge-check" class="w-4 h-4 text-violet-500"></i>
+          </div>
+          <p id="stat-completed-galleries" class="text-2xl sm:text-3xl font-black">0</p>
+        </div>
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium mb-2">
+            <span>Status Paket</span>
+            <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <p class="text-2xl sm:text-3xl font-black text-brand-accent">Pro</p>
+        </div>
+      </div>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="flex overflow-x-auto gap-2 pb-2 mb-6 border-b border-slate-200 dark:border-slate-800">
+        <button onclick="switchAdminTab('list')" data-admin-tab="list" class="admin-tab shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="grid" class="w-4 h-4"></i> Daftar Galeri
+        </button>
+        <button onclick="switchAdminTab('create')" data-admin-tab="create" class="admin-tab shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Buat Galeri Baru
+        </button>
+        <button onclick="switchAdminTab('sortir')" data-admin-tab="sortir" class="admin-tab shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Sortir Foto
+        </button>
+        <button onclick="switchAdminTab('picker')" data-admin-tab="picker" class="admin-tab shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="file-down" class="w-4 h-4"></i> Export Hasil (Picker)
+        </button>
+        <button onclick="switchAdminTab('branding')" data-admin-tab="branding" class="admin-tab shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="palette" class="w-4 h-4"></i> Pengaturan Branding
+        </button>
+      </div>
+
+      <!-- TAB 1: DAFTAR GALERI -->
+      <div id="admin-tab-list" class="admin-panel">
+        <div id="admin-gallery-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- TAB 2: BUAT GALERI BARU -->
+      <div id="admin-tab-create" class="admin-panel hidden">
+        <div class="max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+          <h2 class="text-xl font-bold mb-1">Buat Galeri Seleksi Baru</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Isi detail proyek klien untuk langsung membuat link galeri interaktif.</p>
+
+          <form id="create-gallery-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nama Proyek / Klien *</label>
+              <input id="form-project-name" type="text" required placeholder="Misal: Wedding Budi & Siti" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Link Folder Google Drive</label>
+              <input id="form-drive-link" type="url" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nama Studio (Branding)</label>
+                <input id="form-studio-name" type="text" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Warna Aksen Galeri</label>
+                <div class="flex items-center gap-2">
+                  <input id="form-accent-color" type="color" value="#10b981" class="w-11 h-10 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent" />
+                  <input id="form-accent-text" type="text" value="#10b981" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Batas Maksimal Pilihan Foto *</label>
+                <input id="form-max-select" type="number" min="1" max="12" value="6" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Tanggal Deadline *</label>
+                <input id="form-deadline" type="date" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="pt-3 flex items-center gap-3">
+              <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-accent text-white font-semibold text-sm hover:brightness-105 shadow-md shadow-emerald-500/20 transition">
+                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                Generate Galeri & Link Klien
+              </button>
+              <button type="button" onclick="switchAdminTab('list')" class="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                Batal
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 3: SORTIR FOTO (FILTER ADMIN) -->
+      <div id="admin-tab-sortir" class="admin-panel hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div class="flex items-center gap-3">
+            <label class="text-sm font-semibold shrink-0">Pilih Galeri:</label>
+            <select id="sortir-gallery-select" onchange="renderSortirPanel()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div class="flex flex-wrap gap-2" id="sortir-filter-btns">
+            <button onclick="setSortirFilter('all')" data-filter="all" class="sortir-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900">Semua</button>
+            <button onclick="setSortirFilter('visible')" data-filter="visible" class="sortir-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Layak Tampil</button>
+            <button onclick="setSortirFilter('hidden')" data-filter="hidden" class="sortir-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Disembunyikan</button>
+            <button onclick="setSortirFilter('flagged')" data-filter="flagged" class="sortir-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Terindikasi Blur/Duplikat</button>
+          </div>
+        </div>
+
+        <div id="sortir-photo-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- TAB 4: EXPORT HASIL (Fain Capture PICKER) -->
+      <div id="admin-tab-picker" class="admin-panel hidden">
+        <div class="max-w-3xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-xl font-bold">Export Hasil (Fain Capture Picker)</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Salin daftar file terpilih langsung ke Lightroom atau unduh laporan.</p>
+            </div>
+            <select id="picker-gallery-select" onchange="renderPickerPanel()" class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium"></select>
+          </div>
+
+          <div id="picker-summary-bar" class="mb-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="mb-4">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Daftar File Terpilih (Format Pencarian Lightroom)</label>
+            <textarea id="picker-output-text" readonly rows="5" class="w-full p-4 rounded-2xl bg-slate-950 text-emerald-400 font-mono text-xs sm:text-sm border border-slate-800 focus:outline-none"></textarea>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="copyLightroomList()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-accent text-white text-sm font-semibold hover:brightness-105 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              Salin Daftar untuk Lightroom / Search
+            </button>
+            <button onclick="showSelectedPhotosModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+              <i data-lucide="images" class="w-4 h-4"></i> Lihat Foto Pilihan
+            </button>
+          </div>
+
+          <div id="picker-thumbs" class="mt-6 grid grid-cols-3 sm:grid-cols-5 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- TAB 5: PENGATURAN BRANDING -->
+      <div id="admin-tab-branding" class="admin-panel hidden">
+        <div class="max-w-xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
+          <h2 class="text-xl font-bold mb-1">Pengaturan Branding Studio</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Perubahan ini otomatis diterapkan ke seluruh halaman klien dan header admin.</p>
+
+          <form id="branding-form" class="space-y-4">
+            <div id="fc-admin-banner-box" class="mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h4 class="text-sm font-bold">Foto Banner Beranda (Khusus Admin)</h4>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Klien tidak bisa mengubah atau mereset foto ini.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-300 transition">
+        Ganti Foto Banner
+        <input id="fc-admin-banner-input" type="file" accept="image/*" class="hidden" />
+      </label>
+      <button
+        type="button"
+        id="fc-admin-banner-reset"
+        class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+      >
+        Reset
+      </button>
+    </div>
+  </div>
+  <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 aspect-[21/9] max-h-40 bg-slate-900">
+    <img id="fc-admin-banner-preview" src="" alt="Preview Banner Admin" class="w-full h-full object-cover" />
+  </div>
+</div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nama Studio Default</label>
+              <input id="brand-name-input" type="text" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nomor WhatsApp Studio</label>
+              <input id="brand-wa-input" type="text" placeholder="6281234567890" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Warna Aksen Utama</label>
+              <div class="flex items-center gap-3">
+                <input id="brand-color-input" type="color" class="w-12 h-10 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent" />
+                <div class="flex gap-2">
+                  <button type="button" onclick="setQuickBrandColor('#10b981')" class="w-7 h-7 rounded-full bg-emerald-500 ring-2 ring-offset-2 ring-transparent hover:ring-emerald-400"></button>
+                  <button type="button" onclick="setQuickBrandColor('#3b82f6')" class="w-7 h-7 rounded-full bg-blue-500 ring-2 ring-offset-2 ring-transparent hover:ring-blue-400"></button>
+                  <button type="button" onclick="setQuickBrandColor('#8b5cf6')" class="w-7 h-7 rounded-full bg-violet-500 ring-2 ring-offset-2 ring-transparent hover:ring-violet-400"></button>
+                  <button type="button" onclick="setQuickBrandColor('#f43f5e')" class="w-7 h-7 rounded-full bg-rose-500 ring-2 ring-offset-2 ring-transparent hover:ring-rose-400"></button>
+                  <button type="button" onclick="setQuickBrandColor('#f59e0b')" class="w-7 h-7 rounded-full bg-amber-500 ring-2 ring-offset-2 ring-transparent hover:ring-amber-400"></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Integrasi Google Drive API -->
+            <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800">
+              <div class="flex items-center gap-2 mb-2">
+                <i data-lucide="hard-drive" class="w-4 h-4 text-brand-accent"></i>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Integrasi Google Drive API</h3>
+              </div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Google Drive API Key</label>
+              <div class="relative flex items-center">
+                <input id="brand-gdrive-key" type="password" placeholder="AIzaSy..." class="w-full pl-4 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="button" onclick="toggleGdriveKeyVisibility()" title="Tampilkan / Sembunyikan API Key" class="absolute right-2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition">
+                  <i id="brand-gdrive-eye" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p class="mt-2 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                API Key disimpan secara lokal di browser kamu (aman di <code class="font-mono">localStorage</code>). Pastikan folder foto di Google Drive sudah dibagikan sebagai <strong>"Anyone with the link" (Viewer)</strong> agar foto dapat ditarik otomatis.
+              </p>
+            </div>
+
+            <!-- Keamanan & PIN Admin -->
+            <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800">
+              <div class="flex items-center gap-2 mb-2">
+                <i data-lucide="shield-lock" class="w-4 h-4 text-brand-accent"></i>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Keamanan Dashboard Admin</h3>
+              </div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">PIN Admin (Baru)</label>
+              <input id="brand-admin-pin" type="password" inputmode="numeric" minlength="4" maxlength="12" placeholder="Kosongkan jika tidak ingin mengubah PIN" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                Minimal 4 digit angka. PIN ini wajib dimasukkan setiap kali membuka Dashboard Admin.
+              </p>
+            </div>
+
+            <div class="pt-3">
+              <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-accent text-white text-sm font-semibold hover:brightness-105 transition">
+                <i data-lucide="save" class="w-4 h-4"></i> Simpan Pengaturan
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 3. MODE GALERI KLIEN VIEW                                              -->
+  <!-- ====================================================================== -->
+  <div id="view-client" class="view-section hidden min-h-screen pb-28">
+
+    <!-- Branded Client Header -->
+    <header class="sticky top-0 z-40 glass border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="client-back-admin-btn" onclick="switchView('admin')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition shrink-0" title="Kembali ke Dashboard Admin">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <p id="client-studio-name" class="text-[11px] font-bold uppercase tracking-wider text-brand-accent truncate">Fain Capture</p>
+            <h1 id="client-project-title" class="text-sm sm:text-base font-extrabold truncate">Deny & Nisa — Engagement</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="client-landing-btn" onclick="switchView('landing')" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Landing Page
+          </button>
+          <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+        </div>
+      </div>
+      <!-- Progress Bar -->
+      <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800">
+        <div id="client-progress-bar" class="h-full bg-brand-accent transition-all duration-300" style="width: 0%;"></div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <!-- Info & Controls Bar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-accent"></i>
+            Deadline: <span id="client-deadline-text">-</span>
+          </span>
+          <span id="client-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold">
+            Menunggu Klien
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Search -->
+          <div class="relative flex-1 sm:w-52">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="client-search-input" oninput="renderClientGallery()" type="text" placeholder="Cari nama file..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <!-- Filter -->
+          <div class="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1 text-xs font-semibold">
+            <button onclick="setClientFilter('all')" id="cf-all" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition">Semua</button>
+            <button onclick="setClientFilter('selected')" id="cf-selected" class="px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white transition">Sudah Dipilih</button>
+          </div>
+
+          <!-- Mode Toggle: Grid / Swipe -->
+          <div class="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1 text-xs font-semibold">
+            <button onclick="setClientMode('grid')" id="cm-grid" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition" title="Mode Grid">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Grid
+            </button>
+            <button onclick="setClientMode('swipe')" id="cm-swipe" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white transition" title="Mode Swipe / Fokus">
+              <i data-lucide="square" class="w-3.5 h-3.5"></i> Fokus
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRID MODE CONTAINER -->
+      <div id="client-grid-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- SWIPE / FOKUS MODE CONTAINER -->
+      <div id="client-swipe-container" class="hidden max-w-xl mx-auto">
+        <!-- Rendered by JS -->
+      </div>
+    </main>
+
+    <!-- FLOATING BOTTOM BAR -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-lg">
+      <div class="rounded-2xl bg-slate-900/95 dark:bg-white/95 backdrop-blur-md text-white dark:text-slate-900 shadow-2xl px-4 py-3 flex items-center justify-between gap-3 border border-slate-700/60 dark:border-slate-200">
+        <div>
+          <p class="text-[11px] opacity-70">Pilihan Foto Anda</p>
+          <p id="client-floating-count" class="text-sm sm:text-base font-extrabold">0 / 7 dipilih</p>
+        </div>
+        <button onclick="submitClientSelection()" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-brand-accent text-white text-xs sm:text-sm font-bold hover:brightness-105 shadow-lg transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          Kirim Pilihan ke Fotografer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                           -->
+  <!-- ====================================================================== -->
+  <script>
+    // ----------------------------------------------------------------------
+    // DATA & STATE MANAGEMENT (LOCALSTORAGE)
+    // ----------------------------------------------------------------------
+    const STORAGE_KEY_GALLERIES = 'Fain Capture_studio_galleries_v1';
+    const STORAGE_KEY_BRANDING  = 'Fain Capture_studio_branding_v1';
+    const STORAGE_KEY_THEME     = 'Fain Capture_studio_theme_v1';
+    const SESSION_KEY_ADMIN_AUTH = 'Fain Capture_studio_admin_auth_v1';
+    const DEFAULT_ADMIN_PIN     = '654321';
+    const MAX_CLIENT_SELECT = 30;
+    const GALLERIES_BACKUP_KEY = 'fain_capture_galleries_backup_v1';
+
+    function sanitizeGalleriesForSave(list) {
+      if (!Array.isArray(list)) return [];
+      return list
+        .filter(g => g && typeof g === 'object' && g.id)
+        .map(g => ({
+          ...g,
+          maxSelect: MAX_CLIENT_SELECT,
+          photos: Array.isArray(g.photos) ? g.photos : [],
+          selectedIds: Array.isArray(g.selectedIds) ? g.selectedIds.slice(0, MAX_CLIENT_SELECT) : []
+        }));
+    }
+
+    function persistGalleriesSafe(options = {}) {
+      const { allowEmpty = false } = options;
+      const clean = sanitizeGalleriesForSave(galleries);
+
+      if (clean.length === 0 && !allowEmpty) {
+        const existing =
+          localStorage.getItem(STORAGE_KEY_GALLERIES) ||
+          localStorage.getItem(GALLERIES_BACKUP_KEY);
+        if (existing) {
+          try {
+            const parsed = JSON.parse(existing);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              galleries = sanitizeGalleriesForSave(parsed);
+              return;
+            }
+          } catch (_) {}
+        }
+      }
+
+      galleries = clean;
+      const serialized = JSON.stringify(galleries);
+      localStorage.setItem(STORAGE_KEY_GALLERIES, serialized);
+      localStorage.setItem(GALLERIES_BACKUP_KEY, serialized);
+    }
+
+    const DUMMY_PHOTO_POOL = [
+      { file: 'IMG_0012.JPG', url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0018.JPG', url: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0024.JPG', url: 'https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=900&q=80', flagged: true, flagReason: 'Terindikasi Duplikat' },
+      { file: 'IMG_0031.JPG', url: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0037.JPG', url: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0045.JPG', url: 'https://images.unsplash.com/photo-1529636798458-92182e662485?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0052.JPG', url: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=900&q=80', flagged: true, flagReason: 'Terindikasi Blur' },
+      { file: 'IMG_0060.JPG', url: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0068.JPG', url: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0074.JPG', url: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0081.JPG', url: 'https://images.unsplash.com/photo-1507504031003-b417219a0fde?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' },
+      { file: 'IMG_0093.JPG', url: 'https://images.unsplash.com/photo-1525258946800-98cfd641d0de?auto=format&fit=crop&w=900&q=80', flagged: false, flagReason: '' }
+    ];
+
+    const PRO_FEATURES = {
+      sortir: {
+        title: 'Sortir Otomatis & Sortir Foto',
+        desc: 'Filter cepat foto blur, mata tertutup, atau jepretan duplikat sebelum link dibagikan ke klien. Sembunyikan foto yang kurang layak hanya dengan satu klik dari Dashboard Admin.',
+        badge: 'Hemat 70% Waktu Kurasi',
+        bullets: ['Deteksi indikasi blur & duplikat', 'Toggle Tampilkan / Sembunyikan per foto', 'Klien hanya melihat foto terbaik'],
+        img: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=900&q=80'
+      },
+      picker: {
+        title: 'Fain Capture Picker (RAW untuk Lightroom)',
+        desc: 'Kumpulkan nama file foto pilihan klien dalam format siap tempel untuk Filter Pencarian Adobe Lightroom, Capture One, maupun File Explorer.',
+        badge: 'Workflow Edit Super Cepat',
+        bullets: ['Format koma / spasi otomatis', '1-klik salin ke clipboard', 'Unduh laporan pilihan (.txt)'],
+        img: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=900&q=80'
+      },
+      jpg: {
+        title: 'Download Pilihan JPG',
+        desc: 'Kumpulkan seluruh foto pilihan klien khusus untuk keperluan cetak, album wedding, atau posting sosial media dalam satu daftar rapi.',
+        badge: 'Siap Cetak & Album',
+        bullets: ['Pemisahan list RAW dan JPG', 'Ringkasan nomor urut foto', 'Konfirmasi langsung ke WhatsApp'],
+        img: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80'
+      },
+      konten: {
+        title: 'Bikin Konten Foto & Reels',
+        desc: 'Ubah foto terbaik dari galeri klien langsung menjadi konten Feed, Story, Carousel, atau Reels Instagram dengan tampilan estetik.',
+        badge: '100+ Template Siap Pakai',
+        bullets: ['Rasio 1:1, 4:5, dan 9:16', 'Otomatis watermark studio', 'Tingkatkan engagement portofolio'],
+        img: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=900&q=80'
+      },
+      portofolio: {
+        title: 'Website Portofolio Otomatis',
+        desc: 'Bangun halaman portofolio elegan di subdomain namastudio.Fain Capture.app tanpa perlu pusing koding atau sewa hosting mahal.',
+        badge: 'Tampil Lebih Kredibel',
+        bullets: ['Desain responsif di semua layar', 'Terhubung langsung ke WhatsApp', 'Update galeri terbaru seketika'],
+        img: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=900&q=80'
+      },
+      book: {
+        title: 'Fain CaptureBook — Layout Album',
+        desc: 'Susun layout album wedding dan prewedding siap cetak dengan cepat dan presisi untuk dikirim langsung ke vendor percetakan.',
+        badge: 'Export PSD / PDF / JPEG',
+        bullets: ['Grid otomatis & rapi', 'Preview langsung untuk klien', 'Kurangi revisi desain album'],
+        img: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=900&q=80'
+      }
+    };
+
+    let galleries = [];
+    let branding = {
+      studioName: 'Fain Capture',
+      waNumber: '085954242327',
+      accentColor: '#10b981',
+      gdriveApiKey: '',
+      adminPin: DEFAULT_ADMIN_PIN
+    };
+
+    let activeAdminTab = 'list';
+    let activeSortirFilter = 'all';
+    let activeClientGalleryId = null;
+    let clientFilter = 'all';
+    let clientMode = 'grid';
+    let clientSwipeIndex = 0;
+    let isIsolatedClientMode = false;
+    let heroMockSelected = new Set([0, 1, 3, 4, 5]);
+
+    function loadState() {
+  // Load Branding
+  const savedBrand = localStorage.getItem(STORAGE_KEY_BRANDING);
+  if (savedBrand) {
+    try {
+      const parsedBrand = JSON.parse(savedBrand);
+      if (parsedBrand && typeof parsedBrand === 'object') {
+        branding = { ...branding, ...parsedBrand };
+      }
+    } catch (e) {}
+  }
+
+  // Load Galleries
+  const savedGalleries = localStorage.getItem(STORAGE_KEY_GALLERIES);
+  if (savedGalleries) {
+    try {
+      const parsedGalleries = JSON.parse(savedGalleries);
+      galleries = Array.isArray(parsedGalleries) ? parsedGalleries : [];
+    } catch (e) {
+      galleries = [];
+    }
+  }
+  if (!Array.isArray(galleries)) galleries = [];
+
+  // Seed Demo Data HANYA jika belum pernah dihapus permanen oleh user
+  const wasCleared = localStorage.getItem(GALLERY_CLEARED_KEY) === 'true';
+  if ((!galleries || galleries.length === 0) && !wasCleared) {
+    galleries = [
+      {
+        id: 'gal-deny-nisa',
+        name: 'Deny & Nisa — Engagement',
+        driveLink: 'https://drive.google.com/drive/folders/1demoDenyNisa2026',
+        studioName: branding.studioName,
+        accentColor: branding.accentColor,
+        maxSelect: 7,
+        deadline: '2026-12-30',
+        status: 'Menunggu Klien',
+        photos: DUMMY_PHOTO_POOL.slice(0, 9).map((p, idx) => ({
+          ...p,
+          hidden: false,
+          selected: [0, 1, 3, 4, 5].includes(idx)
+        }))
+      },
+      {
+        id: 'gal-rina-andi',
+        name: 'Wedding Rina & Andi',
+        driveLink: 'https://drive.google.com/drive/folders/1demoRinaAndi2026',
+        studioName: branding.studioName,
+        accentColor: '#3b82f6',
+        maxSelect: 6,
+        deadline: '2026-12-28',
+        status: 'Selesai Dipilih',
+        photos: DUMMY_PHOTO_POOL.slice(2, 10).map((p, idx) => ({
+          ...p,
+          hidden: false,
+          selected: [0, 1, 2, 4, 6, 7].includes(idx)
+        }))
+      }
+    ];
+    saveGalleries();
+  }
+}
+
+      // Load Theme
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+      applyAccentColor(branding.accentColor);
+
+    function saveGalleries() {
+      localStorage.setItem(STORAGE_KEY_GALLERIES, JSON.stringify(galleries));
+    }
+
+    function saveBranding() {
+      localStorage.setItem(STORAGE_KEY_BRANDING, JSON.stringify(branding));
+    }
+
+    function applyAccentColor(hex) {
+      document.documentElement.style.setProperty('--accent-color', hex);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+      lucide.createIcons();
+    }
+
+    // ----------------------------------------------------------------------
+    // ADMIN AUTHENTICATION (PIN GATE)
+    // ----------------------------------------------------------------------
+    function isAdminAuthenticated() {
+      return sessionStorage.getItem(SESSION_KEY_ADMIN_AUTH) === 'true';
+    }
+
+    function openAdminPinModal() {
+      const modal = document.getElementById('admin-pin-modal');
+      const input = document.getElementById('admin-pin-input');
+      input.value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeAdminPinModal() {
+      const modal = document.getElementById('admin-pin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem(SESSION_KEY_ADMIN_AUTH);
+      showToast('Dashboard Admin telah dikunci.', 'info');
+      switchView('landing');
+    }
+
+    document.getElementById('admin-pin-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const entered = document.getElementById('admin-pin-input').value.trim();
+      const currentPin = branding.adminPin || DEFAULT_ADMIN_PIN;
+
+      if (entered === currentPin) {
+        sessionStorage.setItem(SESSION_KEY_ADMIN_AUTH, 'true');
+        closeAdminPinModal();
+        showToast('Login Admin berhasil!', 'success');
+        switchView('admin');
+      } else {
+        showToast('PIN Admin salah! Silakan coba lagi.', 'info');
+        const input = document.getElementById('admin-pin-input');
+        input.value = '';
+        input.focus();
+      }
+    });
+
+    // ----------------------------------------------------------------------
+    // VIEW SWITCHING (SPA)
+    // ----------------------------------------------------------------------
+    function switchView(viewName) {
+      if (isIsolatedClientMode && viewName !== 'client') {
+        showToast('Akses dibatasi. Halaman ini khusus galeri seleksi klien.', 'info');
+        return;
+      }
+
+      if (viewName === 'admin' && !isAdminAuthenticated()) {
+        openAdminPinModal();
+        return;
+      }
+
+      document.getElementById('view-landing').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('view-client').classList.add('hidden');
+
+      const target = document.getElementById(`view-${viewName}`);
+      target.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (viewName === 'admin') {
+        applyAccentColor(branding.accentColor);
+        document.getElementById('admin-header-studio').textContent = branding.studioName;
+        renderAdminStats();
+        switchAdminTab(activeAdminTab);
+      } else if (viewName === 'landing') {
+        applyAccentColor(branding.accentColor);
+        renderHeroMock();
+        renderPromoGrid();
+      }
+      lucide.createIcons();
+    }
+
+    function openClientDemo(galleryId = null) {
+      const isIsolated = window.location.href.includes('#galeri=');
+      const backBtn = document.querySelector('#view-client button[onclick="switchView(\'admin\')"]');
+      const landingBtn = document.querySelector('#view-client button[onclick="switchView(\'landing\')"]');
+
+      if (backBtn) backBtn.classList.toggle('hidden', isIsolated);
+      if (landingBtn) landingBtn.classList.toggle('hidden', isIsolated);
+
+      const targetId = galleryId || (galleries[0] ? galleries[0].id : null);
+      if (!targetId) {
+        showToast('Belum ada galeri. Silakan buat galeri baru di Dashboard Admin.', 'info');
+        switchView('admin');
+        switchAdminTab('create');
+        return;
+      }
+      activeClientGalleryId = targetId;
+      clientFilter = 'all';
+      clientMode = 'grid';
+      clientSwipeIndex = 0;
+      document.getElementById('client-search-input').value = '';
+      switchView('client');
+      renderClientGallery();
+    }
+
+    // ----------------------------------------------------------------------
+    // LANDING PAGE INTERACTIONS
+    // ----------------------------------------------------------------------
+    function renderHeroMock() {
+      const grid = document.getElementById('hero-mock-grid');
+      if (!grid) return;
+    }
+
+    // ----------------------------------------------------------------------
+    // GALERI FOTO PROMOSI (KOLASE 3 KOLOM + UPLOAD ADMIN + LIGHTBOX)
+    // ----------------------------------------------------------------------
+    const PROMO_STORAGE_KEY = 'Fain Capture_promo_photos';
+    const MAX_PROMO_PHOTOS = 20;
+
+    // Foto kolase bawaan (9 foto = 3 kolom x 3 baris, bisa ditambah/ganti lewat Upload Admin)
+    const DEFAULT_PROMO_PHOTOS = [
+      'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1529636798458-92182e662485?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=80'
+    ];
+
+    let savedPromo = JSON.parse(localStorage.getItem(PROMO_STORAGE_KEY) || 'null');
+    let promoPhotos = (Array.isArray(savedPromo) && savedPromo.length > 0)
+      ? savedPromo
+      : [...DEFAULT_PROMO_PHOTOS];
+    let currentPromoIdx = 0;
+
+    function savePromoPhotos() {
+      try {
+        localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(promoPhotos));
+      } catch (e) {
+        alert('Memori browser penuh! Hapus beberapa foto atau gunakan foto berukuran lebih kecil.');
+      }
+    }
+
+    function renderPromoGrid() {
+      const grid = document.getElementById('promo-grid');
+      const countEl = document.getElementById('promo-count');
+      const controls = document.getElementById('promo-admin-controls');
+      const isAdmin = isAdminAuthenticated();
+
+      if (controls) {
+        controls.classList.toggle('hidden', !isAdmin);
+        controls.classList.toggle('flex', isAdmin);
+      }
+      if (countEl) countEl.textContent = `${promoPhotos.length} / ${MAX_PROMO_PHOTOS} foto promo`;
+      if (!grid) return;
+
+      if (promoPhotos.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-10 text-center text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
+            ${isAdmin ? 'Belum ada foto promo. Klik <b>+ Upload Foto</b> untuk menambahkan.' : 'Belum ada foto promo.'}
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = promoPhotos.map((src, idx) => `
+        <div
+          onclick="openPromoLightbox(${idx})"
+          class="relative group cursor-zoom-in rounded-xl overflow-hidden aspect-[4/5] bg-slate-900 border border-slate-800"
+        >
+          <img
+            src="${src}"
+            alt="Promo ${idx + 1}"
+            class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+          />
+          ${isAdmin ? `
+          <button
+            type="button"
+            onclick="event.stopPropagation(); deletePromoPhoto(${idx})"
+            title="Hapus foto"
+            class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-500/90 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition flex items-center justify-center shadow hover:bg-rose-600"
+          >
+            ✕
+          </button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function handlePromoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const remaining = MAX_PROMO_PHOTOS - promoPhotos.length;
+      if (remaining <= 0) {
+        alert(`Maksimal ${MAX_PROMO_PHOTOS} foto promo.`);
+        event.target.value = '';
+        return;
+      }
+
+      const toProcess = files.slice(0, remaining);
+      toProcess.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 900;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const compressed = canvas.toDataURL('image/jpeg', 0.72);
+            promoPhotos.push(compressed);
+            savePromoPhotos();
+            renderPromoGrid();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      event.target.value = '';
+    }
+
+    function deletePromoPhoto(idx) {
+      promoPhotos.splice(idx, 1);
+      savePromoPhotos();
+      renderPromoGrid();
+    }
+
+    function clearPromoPhotos() {
+      if (!promoPhotos.length) return;
+      if (!confirm('Hapus semua foto promo?')) return;
+      promoPhotos = [];
+      savePromoPhotos();
+      renderPromoGrid();
+    }
+
+    function openPromoLightbox(idx) {
+      if (!promoPhotos.length) return;
+      currentPromoIdx = idx;
+      const modal = document.getElementById('promo-lightbox');
+      if (!modal) return;
+      updatePromoLightbox();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closePromoLightbox() {
+      const modal = document.getElementById('promo-lightbox');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function navPromoLightbox(step) {
+      if (!promoPhotos.length) return;
+      currentPromoIdx = (currentPromoIdx + step + promoPhotos.length) % promoPhotos.length;
+      updatePromoLightbox();
+    }
+
+    function updatePromoLightbox() {
+      const img = document.getElementById('promo-lightbox-img');
+      const counter = document.getElementById('promo-lightbox-counter');
+      if (img) img.src = promoPhotos[currentPromoIdx];
+      if (counter) counter.textContent = `${currentPromoIdx + 1} / ${promoPhotos.length}`;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('promo-lightbox');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closePromoLightbox();
+      if (e.key === 'ArrowRight') navPromoLightbox(1);
+      if (e.key === 'ArrowLeft') navPromoLightbox(-1);
+    });
+
+    function toggleHeroMock(idx) {
+      if (heroMockSelected.has(idx)) {
+        heroMockSelected.delete(idx);
+      } else {
+        if (heroMockSelected.size >= 7) {
+          showToast('Batas maksimal mockup adalah 7 foto', 'info');
+          return;
+        }
+        heroMockSelected.add(idx);
+      }
+      renderHeroMock();
+    }
+
+    function selectProTab(key) {
+      document.querySelectorAll('.pro-tab').forEach(btn => {
+        const active = btn.dataset.tab === key;
+        btn.className = active
+          ? 'pro-tab active px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-white transition'
+          : 'pro-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+
+      const data = PRO_FEATURES[key];
+      const panel = document.getElementById('pro-feature-panel');
+      panel.innerHTML = `
+        <div class="md:col-span-6">
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-4">${data.badge}</span>
+          <h3 class="text-2xl sm:text-3xl font-bold mb-3">${data.title}</h3>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-5">${data.desc}</p>
+          <ul class="space-y-2.5 text-sm text-slate-200">
+            ${data.bullets.map(b => `<li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> ${b}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="md:col-span-6">
+          <div class="rounded-2xl overflow-hidden border border-slate-700 aspect-[16/10] bg-slate-900">
+            <img src="${data.img}" alt="${data.title}" class="w-full h-full object-cover" />
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq-item');
+      item.classList.toggle('open');
+    }
+
+    // ----------------------------------------------------------------------
+    // ADMIN DASHBOARD
+    // ----------------------------------------------------------------------
+    function renderAdminStats() {
+      const totalGal = galleries.length;
+      const totalSel = galleries.reduce((acc, g) => acc + g.photos.filter(p => p.selected && !p.hidden).length, 0);
+      const completed = galleries.filter(g => g.status === 'Selesai Dipilih').length;
+
+      document.getElementById('stat-total-galleries').textContent = totalGal;
+      document.getElementById('stat-total-selected').textContent = totalSel;
+      document.getElementById('stat-completed-galleries').textContent = completed;
+    }
+
+    function switchAdminTab(tab) {
+      activeAdminTab = tab;
+      document.querySelectorAll('.admin-tab').forEach(btn => {
+        const isActive = btn.dataset.adminTab === tab;
+        btn.className = isActive
+          ? 'admin-tab shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm transition'
+          : 'admin-tab shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition';
+      });
+
+      document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`admin-tab-${tab}`).classList.remove('hidden');
+
+      if (tab === 'list') renderAdminGalleryList();
+      if (tab === 'create') {
+        document.getElementById('form-studio-name').value = branding.studioName;
+        document.getElementById('form-accent-color').value = branding.accentColor;
+        document.getElementById('form-accent-text').value = branding.accentColor;
+        if (!document.getElementById('form-deadline').value) {
+          const d = new Date();
+          d.setDate(d.getDate() + 7);
+          document.getElementById('form-deadline').value = d.toISOString().split('T')[0];
+        }
+      }
+      if (tab === 'sortir') populateGallerySelect('sortir-gallery-select', renderSortirPanel);
+      if (tab === 'picker') populateGallerySelect('picker-gallery-select', renderPickerPanel);
+      if (tab === 'branding') {
+        document.getElementById('brand-name-input').value = branding.studioName;
+        document.getElementById('brand-wa-input').value = branding.waNumber;
+        document.getElementById('brand-color-input').value = branding.accentColor;
+        document.getElementById('brand-gdrive-key').value = branding.gdriveApiKey || '';
+        document.getElementById('brand-admin-pin').value = '';
+      }
+      lucide.createIcons();
+    }
+
+    // ----------------------------------------------------------------------
+    // GOOGLE DRIVE API v3 HELPERS
+    // ----------------------------------------------------------------------
+    function extractDriveFolderId(url) {
+      if (!url) return null;
+      const trimmed = url.trim();
+      const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (folderMatch && folderMatch[1]) return folderMatch[1];
+      const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
+      if (/^[a-zA-Z0-9_-]{10,}$/.test(trimmed)) return trimmed;
+      return null;
+    }
+
+    async function fetchPhotosFromDrive(folderId, apiKey) {
+      const query = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed=false`);
+      const endpoint = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,mimeType)&pageSize=100&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint);
+      const data = await res.json();
+
+      if (!res.ok) {
+        const msg = data?.error?.message || 'Gagal terhubung ke Google Drive API.';
+        throw new Error(msg);
+      }
+
+      const files = data.files || [];
+      if (files.length === 0) {
+        throw new Error('Folder Google Drive kosong atau tidak memiliki file gambar yang dapat diakses publik.');
+      }
+
+      return files.map(f => ({
+        file: f.name,
+        url: `https://lh3.googleusercontent.com/d/${f.id}=w1000`,
+        driveId: f.id,
+        hidden: false,
+        selected: false,
+        flagged: false,
+        flagReason: ''
+      }));
+    }
+
+    function toggleGdriveKeyVisibility() {
+      const input = document.getElementById('brand-gdrive-key');
+      const eye = document.getElementById('brand-gdrive-eye');
+      if (input.type === 'password') {
+        input.type = 'text';
+        eye.setAttribute('data-lucide', 'eye-off');
+      } else {
+        input.type = 'password';
+        eye.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    async function syncGalleryFromDrive(galleryId) {
+      const g = galleries.find(x => x.id === galleryId);
+      if (!g) return;
+
+      if (!branding.gdriveApiKey) {
+        showToast('API Key Google Drive belum diisi. Atur di tab Pengaturan Branding.', 'info');
+        switchAdminTab('branding');
+        return;
+      }
+
+      const folderId = extractDriveFolderId(g.driveLink);
+      if (!folderId) {
+        showToast('Link folder Google Drive tidak valid. Gunakan link /folders/ID.', 'info');
+        return;
+      }
+
+      const btn = document.getElementById(`sync-btn-${galleryId}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Syncing...`;
+        lucide.createIcons();
+      }
+
+      try {
+        const drivePhotos = await fetchPhotosFromDrive(folderId, branding.gdriveApiKey);
+        const existingMap = new Map(g.photos.map(p => [p.file, p]));
+        let newCount = 0;
+
+        g.photos = drivePhotos.map(dp => {
+          if (existingMap.has(dp.file)) {
+            const old = existingMap.get(dp.file);
+            return { ...dp, selected: old.selected, hidden: old.hidden, flagged: old.flagged, flagReason: old.flagReason };
+          }
+          newCount++;
+          return dp;
+        });
+
+        saveGalleries();
+        renderAdminStats();
+        renderAdminGalleryList();
+        showToast(`Sinkronisasi berhasil! ${drivePhotos.length} foto (${newCount} foto baru).`, 'success');
+      } catch (err) {
+        showToast(`Gagal sync Drive: ${err.message}`, 'info');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Drive`;
+          lucide.createIcons();
+        }
+      }
+    }
+
+    function renderAdminGalleryList() {
+      const container = document.getElementById('admin-gallery-list');
+      if (galleries.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-16 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700">
+            <i data-lucide="folder-plus" class="w-10 h-10 mx-auto text-slate-400 mb-3"></i>
+            <p class="font-semibold text-slate-700 dark:text-slate-200">Belum ada galeri klien</p>
+            <button onclick="switchAdminTab('create')" class="mt-3 px-4 py-2 rounded-xl bg-brand-accent text-white text-sm font-semibold">Buat Galeri Pertama</button>
+          </div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = galleries.map(g => {
+        const visiblePhotos = g.photos.filter(p => !p.hidden);
+        const selCount = visiblePhotos.filter(p => p.selected).length;
+        const pct = Math.min(100, Math.round((selCount / g.maxSelect) * 100));
+        const isDone = g.status === 'Selesai Dipilih';
+        const thumb = visiblePhotos[0]?.url || 'StarLight.jpeg';
+        const isRealDrive = g.photos.some(p => Boolean(p.driveId));
+
+        return `
+          <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-soft transition flex flex-col">
+            <div class="relative h-40 bg-slate-200 dark:bg-slate-800">
+              <img src="${thumb}" referrerpolicy="no-referrer" alt="${g.name}" class="w-full h-full object-cover" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"></div>
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${isRealDrive ? 'bg-emerald-500/90 text-white' : 'bg-slate-800/80 text-slate-200'}">
+                ${isRealDrive ? 'Google Drive Asli' : 'Mode Demo'}
+              </span>
+              <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold ${isDone ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-900'}">
+                ${g.status}
+              </span>
+              <div class="absolute bottom-3 left-4 right-4 text-white">
+                <p class="text-[10px] uppercase tracking-wider opacity-80 font-semibold">${g.studioName}</p>
+                <h3 class="font-bold text-base truncate">${g.name}</h3>
+              </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                  <span class="text-slate-500 dark:text-slate-400">Progres Pilihan</span>
+                  <span class="font-bold">${selCount} / ${g.maxSelect} foto</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full transition-all" style="width: ${pct}%; background-color: ${g.accentColor || branding.accentColor}"></div>
+                </div>
+                <p class="mt-2.5 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1.5">
+                  <span class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> Deadline: ${g.deadline}</span>
+                  <button onclick="editGalleryDeadline('${g.id}')" class="text-brand-accent font-semibold hover:underline">Ubah</button>
+                </p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="openClientDemo('${g.id}')" class="col-span-2 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i> Pratinjau sebagai Klien
+                </button>
+                <button onclick="copyClientLink('${g.id}')" class="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                  <i data-lucide="link" class="w-3.5 h-3.5"></i> Salin Link
+                </button>
+                <button onclick="jumpToPicker('${g.id}')" class="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                  <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Export Hasil
+                </button>
+                <button onclick="jumpToSortir('${g.id}')" class="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Sortir Foto
+                </button>
+                <button id="sync-btn-${g.id}" onclick="syncGalleryFromDrive('${g.id}')" class="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-900/50 text-emerald-700 dark:text-emerald-400 text-xs font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Drive
+                </button>
+                <button onclick="confirmDeleteGallery('${g.id}')" class="col-span-2 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function copyClientLink(id) {
+      const url = `${window.location.origin}${window.location.pathname}#galeri=${id}`;
+      copyToClipboard(url, 'Link galeri klien berhasil disalin!');
+    }
+
+    function jumpToPicker(id) {
+      switchAdminTab('picker');
+      document.getElementById('picker-gallery-select').value = id;
+      renderPickerPanel();
+    }
+
+    function showSelectedPhotosModal() {
+      const sel = document.getElementById('picker-gallery-select');
+      const id = sel ? sel.value : null;
+      const g = galleries.find(x => x.id === id);
+      if (!g) return;
+
+      const selected = g.photos.filter(p => p.selected);
+      if (selected.length === 0) {
+        showToast('Belum ada foto yang dipilih klien.', 'warning');
+        return;
+      }
+
+      const cardsHtml = selected.map(p => `
+        <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+          <div class="aspect-square bg-slate-200 dark:bg-slate-900 overflow-hidden">
+            <img src="${p.url}" alt="${p.file}" class="w-full h-full object-cover" loading="lazy" />
+          </div>
+          <p class="p-2 text-[11px] font-mono text-center text-slate-700 dark:text-slate-200 truncate" title="${p.file}">
+            ${p.file}
+          </p>
+        </div>
+      `).join('');
+
+      openModal({
+        title: `Foto Pilihan — ${g.name}`,
+        subtitle: `Total ${selected.length} / ${g.maxSelect} foto dipilih klien`,
+        body: `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-1">
+            ${cardsHtml}
+          </div>
+        `,
+        icon: 'images',
+        iconClass: 'bg-brand-accent/15 text-brand-accent',
+        actions: [
+          {
+            label: 'Cetak / Simpan PDF',
+            class: 'px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition',
+            onClick: () => printSelectedProof(g.id)
+          },
+          {
+            label: 'Tutup',
+            class: 'px-4 py-2 rounded-xl bg-brand-accent text-white text-sm font-semibold',
+            onClick: closeModal
+          }
+        ]
+      });
+    }
+
+    function printSelectedProof(id) {
+      const g = galleries.find(x => x.id === id);
+      if (!g) return;
+      const selected = g.photos.filter(p => p.selected);
+      if (selected.length === 0) return;
+
+      showToast('Menyiapkan file PDF...', 'info');
+
+      const cards = selected.map(p => `
+        <div style="border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; background:#f8fafc; page-break-inside:avoid;">
+          <img src="${p.url}" crossorigin="anonymous" style="width:100%; height:160px; object-fit:cover; display:block;" />
+          <div style="padding:8px; font-family:monospace; font-size:10px; text-align:center; word-break:break-all; color:#0f172a;">${p.file}</div>
+        </div>
+      `).join('');
+
+      const container = document.createElement('div');
+      container.style.cssText = 'font-family:system-ui,sans-serif; padding:20px; color:#0f172a; background:#ffffff; width:750px;';
+      container.innerHTML = `
+        <h2 style="margin:0 0 4px; font-size:20px;">Bukti Pilihan Foto — ${g.name}</h2>
+        <p style="margin:0 0 18px; color:#64748b; font-size:12px;">
+          Total: <strong>${selected.length} / ${g.maxSelect} foto</strong> · Deadline: ${g.deadline}
+        </p>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
+          ${cards}
+        </div>
+      `;
+
+      const safeName = g.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      const opt = {
+        margin: 10,
+        filename: `bukti_pilihan_${safeName}.pdf`,
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 2, useCORS: true, allowTaint: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(container).save().then(() => {
+        showToast('File PDF berhasil diunduh!', 'success');
+      }).catch(() => {
+        showToast('Gagal mengunduh PDF otomatis.', 'warning');
+      });
+    }
+
+    function jumpToSortir(id) {
+      switchAdminTab('sortir');
+      document.getElementById('sortir-gallery-select').value = id;
+      renderSortirPanel();
+    }
+
+    const GALLERY_CLEARED_KEY = 'fain_capture_galleries_cleared_v1';
+
+function confirmDeleteGallery(id) {
+  const g = galleries.find(x => x.id === id);
+  if (!g) return;
+  openModal({
+    title: 'Hapus Galeri?',
+    subtitle: g.name,
+    body: 'Galeri beserta seluruh pilihan klien di dalamnya akan dihapus permanen dari penyimpanan browser.',
+    icon: 'trash-2',
+    iconClass: 'bg-rose-500/10 text-rose-500',
+    actions: [
+      { label: 'Batal', class: 'px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold', onClick: closeModal },
+      { label: 'Ya, Hapus', class: 'px-4 py-2 rounded-xl bg-rose-500 text-white text-sm font-semibold hover:bg-rose-600', onClick: () => {
+        galleries = galleries.filter(x => x.id !== id);
+        if (galleries.length === 0) {
+          localStorage.setItem(GALLERY_CLEARED_KEY, 'true');
+          localStorage.removeItem(GALLERIES_BACKUP_KEY);
+          persistGalleriesSafe({ allowEmpty: true });
+        } else {
+          persistGalleriesSafe();
+        }
+        closeModal();
+        renderAdminStats();
+        renderAdminGalleryList();
+        showToast('Galeri berhasil dihapus.', 'success');
+      }}
+    ]
+  });
+}
+
+    // Color picker sync in Create form
+    document.getElementById('form-accent-color').addEventListener('input', e => {
+      document.getElementById('form-accent-text').value = e.target.value;
+    });
+    document.getElementById('form-accent-text').addEventListener('input', e => {
+      if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+        document.getElementById('form-accent-color').value = e.target.value;
+      }
+    });
+
+   // Submit Create Gallery
+document.getElementById('create-gallery-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = document.getElementById('form-project-name').value.trim();
+  const rawDriveLink = document.getElementById('form-drive-link').value.trim();
+  const driveLink = rawDriveLink || 'https://drive.google.com/drive/folders/demo';
+  const studioName = document.getElementById('form-studio-name').value.trim() || branding.studioName;
+  const accentColor = document.getElementById('form-accent-color').value || branding.accentColor;
+  const maxSelect = parseInt(document.getElementById('form-max-select').value, 10) || 6;
+  const deadline = document.getElementById('form-deadline').value;
+
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const originalBtnHtml = submitBtn.innerHTML;
+  let photosToUse = null;
+
+  if (rawDriveLink && branding.gdriveApiKey) {
+    const folderId = extractDriveFolderId(rawDriveLink);
+    if (folderId) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Menghubungkan Google Drive...`;
+      lucide.createIcons();
+      try {
+        photosToUse = await fetchPhotosFromDrive(folderId, branding.gdriveApiKey);
+        showToast(`${photosToUse.length} foto berhasil disinkronkan dari Google Drive!`, 'success');
+      } catch (err) {
+        showToast(`Gagal menarik dari Drive (${err.message}). Menggunakan Mode Demo sementara.`, 'info');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+        lucide.createIcons();
+      }
+    } else {
+      showToast('Format link folder Google Drive tidak dikenali. Menggunakan Mode Demo.', 'info');
+    }
+  } else if (rawDriveLink && !branding.gdriveApiKey) {
+    showToast('API Key Google Drive belum diatur di tab Branding. Menggunakan Mode Demo.', 'info');
+  }
+
+  if (!photosToUse) {
+    const shuffled = [...DUMMY_PHOTO_POOL].sort(() => 0.5 - Math.random()).slice(0, 10);
+    photosToUse = shuffled.map(p => ({ ...p, hidden: false, selected: false }));
+  }
+
+  const newId = 'gal-' + Date.now();
+
+  galleries.unshift({
+    id: newId,
+    name,
+    driveLink,
+    studioName,
+    accentColor,
+    maxSelect,
+    deadline,
+    status: 'Menunggu Klien',
+    photos: photosToUse
+  });
+
+  // Reset flag hapus permanen & simpan galeri baru
+  localStorage.removeItem(GALLERY_CLEARED_KEY);
+  persistGalleriesSafe();
+
+  renderAdminStats();
+  e.target.reset();
+  showToast(`Galeri "${name}" berhasil dibuat!`, 'success');
+  switchAdminTab('list');
+});
+
+    // Populate dropdown helper
+    function populateGallerySelect(selectId, callback) {
+      const sel = document.getElementById(selectId);
+      const current = sel.value;
+      sel.innerHTML = galleries.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+      if (galleries.some(g => g.id === current)) sel.value = current;
+      callback();
+    }
+
+    // TAB 3: SORTIR FOTO
+    function setSortirFilter(f) {
+      activeSortirFilter = f;
+      document.querySelectorAll('.sortir-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === f;
+        btn.className = active
+          ? 'sortir-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+          : 'sortir-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700';
+      });
+      renderSortirPanel();
+    }
+
+    function renderSortirPanel() {
+      const galId = document.getElementById('sortir-gallery-select').value;
+      const g = galleries.find(x => x.id === galId);
+      const grid = document.getElementById('sortir-photo-grid');
+      if (!g) {
+        grid.innerHTML = '<p class="text-sm text-slate-500">Belum ada galeri.</p>';
+        return;
+      }
+
+      const filtered = g.photos.filter(p => {
+        if (activeSortirFilter === 'visible') return !p.hidden;
+        if (activeSortirFilter === 'hidden') return p.hidden;
+        if (activeSortirFilter === 'flagged') return p.flagged;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p class="col-span-full text-center py-10 text-sm text-slate-500">Tidak ada foto dengan filter ini.</p>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const realIdx = g.photos.findIndex(x => x.file === p.file);
+        return `
+          <div class="rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border ${p.hidden ? 'border-rose-300 dark:border-rose-900 opacity-75' : 'border-slate-200 dark:border-slate-800'} flex flex-col">
+            <div class="relative aspect-[4/3] bg-slate-200 dark:bg-slate-800">
+              <img src="${p.url}" alt="${p.file}" class="w-full h-full object-cover ${p.hidden ? 'grayscale' : ''}" />
+              ${p.flagged ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-bold shadow">${p.flagReason}</span>` : ''}
+              ${p.hidden ? `<span class="absolute inset-0 flex items-center justify-center bg-black/45 text-white text-xs font-bold">DISEMBUNYIKAN</span>` : ''}
+            </div>
+            <div class="p-3 flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-semibold truncate">${p.file}</span>
+              <button onclick="togglePhotoVisibility('${g.id}', ${realIdx})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${p.hidden ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'} transition">
+                ${p.hidden ? 'Tampilkan' : 'Sembunyikan'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function togglePhotoVisibility(galId, idx) {
+      const g = galleries.find(x => x.id === galId);
+      if (!g) return;
+      g.photos[idx].hidden = !g.photos[idx].hidden;
+      if (g.photos[idx].hidden) g.photos[idx].selected = false;
+      saveGalleries();
+      renderAdminStats();
+      renderSortirPanel();
+      showToast(g.photos[idx].hidden ? 'Foto disembunyikan dari klien.' : 'Foto ditampilkan ke klien.', 'info');
+    }
+
+    // TAB 4: EXPORT HASIL (Fain Capture PICKER)
+    function renderPickerPanel() {
+      const galId = document.getElementById('picker-gallery-select').value;
+      const g = galleries.find(x => x.id === galId);
+      const summary = document.getElementById('picker-summary-bar');
+      const output = document.getElementById('picker-output-text');
+      const thumbs = document.getElementById('picker-thumbs');
+
+      if (!g) {
+        summary.innerHTML = 'Belum ada galeri.';
+        output.value = '';
+        thumbs.innerHTML = '';
+        return;
+      }
+
+      const selected = g.photos.filter(p => p.selected && !p.hidden);
+      summary.innerHTML = `
+        <div><span class="text-slate-500">Status:</span> <strong class="${g.status === 'Selesai Dipilih' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}">${g.status}</strong></div>
+        <div><span class="text-slate-500">Total Dipilih:</span> <strong>${selected.length} / ${g.maxSelect} foto</strong></div>
+      `;
+
+      const formatLrName = (file) => {
+  const clean = file.replace(/\(\d+\)(?=\.[^.]+$)/, '').replace(/\.[^.]+$/, '');
+  return clean.includes(' ') ? `"${clean}"` : clean;
+};
+
+output.value = selected.length > 0
+  ? selected.map(p => formatLrName(p.file)).join(' ')
+  : '(Belum ada foto yang dipilih oleh klien)';
+
+      thumbs.innerHTML = selected.map(p => `
+        <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+          <img src="${p.url}" class="w-full h-20 object-cover" />
+          <p class="text-[10px] font-mono text-center py-1 font-semibold">${p.file}</p>
+        </div>
+      `).join('');
+    }
+
+    function copyLightroomList() {
+      const text = document.getElementById('picker-output-text').value;
+      if (!text || text.startsWith('(')) {
+        showToast('Belum ada file yang dipilih untuk disalin.', 'info');
+        return;
+      }
+      copyToClipboard(text, 'Daftar file berhasil disalin! Paste ke Filter Filename Lightroom.');
+    }
+
+    function downloadPickerTxt() {
+      const galId = document.getElementById('picker-gallery-select').value;
+      const g = galleries.find(x => x.id === galId);
+      if (!g) return;
+      const selected = g.photos.filter(p => p.selected && !p.hidden);
+      const content = [
+        `LAPORAN PILIHAN FOTO - ${g.studioName.toUpperCase()}`,
+        `Proyek  : ${g.name}`,
+        `Status  : ${g.status}`,
+        `Deadline: ${g.deadline}`,
+        `Total   : ${selected.length} / ${g.maxSelect} foto`,
+        `----------------------------------------`,
+        `Daftar File (Lightroom Format):`,
+        selected.map(p => p.file).join(', '),
+        ``,
+        `Daftar Detail:`,
+        ...selected.map((p, i) => `${i + 1}. ${p.file}`)
+      ].join('\n');
+
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Pilihan_${g.name.replace(/[^a-z0-9]/gi, '_')}.txt`;
+      a.click();
+      showToast('Laporan pilihan (.txt) berhasil diunduh!', 'success');
+    }
+
+    // TAB 5: PENGATURAN BRANDING
+    function setQuickBrandColor(hex) {
+      document.getElementById('brand-color-input').value = hex;
+    }
+
+    document.getElementById('branding-form').addEventListener('submit', e => {
+      e.preventDefault();
+      branding.studioName = document.getElementById('brand-name-input').value.trim() || 'Fain Capture';
+      branding.waNumber = document.getElementById('brand-wa-input').value.trim();
+      branding.accentColor = document.getElementById('brand-color-input').value || '#10b981';
+      branding.gdriveApiKey = document.getElementById('brand-gdrive-key').value.trim();
+
+      const newPin = document.getElementById('brand-admin-pin').value.trim();
+      if (newPin) {
+        if (newPin.length < 4) {
+          showToast('PIN Admin minimal 4 digit.', 'info');
+          return;
+        }
+        branding.adminPin = newPin;
+        document.getElementById('brand-admin-pin').value = '';
+      }
+
+      saveBranding();
+      applyAccentColor(branding.accentColor);
+      document.getElementById('admin-header-studio').textContent = branding.studioName;
+      showToast(newPin ? 'Branding, API Key & PIN Admin baru berhasil disimpan!' : 'Pengaturan branding & Google Drive API berhasil disimpan!', 'success');
+    });
+
+    // ----------------------------------------------------------------------
+    // MODE GALERI KLIEN
+    // ----------------------------------------------------------------------
+    function setClientFilter(f) {
+      clientFilter = f;
+      document.getElementById('cf-all').className = f === 'all'
+        ? 'px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition'
+        : 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white transition';
+      document.getElementById('cf-selected').className = f === 'selected'
+        ? 'px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition'
+        : 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white transition';
+      clientSwipeIndex = 0;
+      renderClientGallery();
+    }
+
+    function setClientMode(mode) {
+      clientMode = mode;
+      document.getElementById('cm-grid').className = mode === 'grid'
+        ? 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition'
+        : 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white transition';
+      document.getElementById('cm-swipe').className = mode === 'swipe'
+        ? 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition'
+        : 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white transition';
+      renderClientGallery();
+    }
+
+    function getFilteredClientPhotos(g) {
+      const q = document.getElementById('client-search-input').value.trim().toLowerCase();
+      return g.photos.filter(p => {
+        if (p.hidden) return false;
+        if (clientFilter === 'selected' && !p.selected) return false;
+        if (q && !p.file.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderClientGallery() {
+      const g = galleries.find(x => x.id === activeClientGalleryId);
+      if (!g) return;
+
+      applyAccentColor(g.accentColor || branding.accentColor);
+      document.getElementById('client-studio-name').textContent = g.studioName || branding.studioName;
+      document.getElementById('client-project-title').textContent = g.name;
+      document.getElementById('client-deadline-text').textContent = g.deadline;
+
+      const statusPill = document.getElementById('client-status-pill');
+      const isDone = g.status === 'Selesai Dipilih';
+      statusPill.textContent = g.status;
+      statusPill.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold ${isDone ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'}`;
+
+      const selectedCount = g.photos.filter(p => p.selected && !p.hidden).length;
+      document.getElementById('client-floating-count').textContent = `${selectedCount} / ${g.maxSelect} dipilih`;
+      document.getElementById('client-progress-bar').style.width = `${Math.min(100, (selectedCount / g.maxSelect) * 100)}%`;
+
+      const filtered = getFilteredClientPhotos(g);
+      const gridEl = document.getElementById('client-grid-container');
+      const swipeEl = document.getElementById('client-swipe-container');
+
+      if (clientMode === 'grid') {
+        gridEl.classList.remove('hidden');
+        swipeEl.classList.add('hidden');
+        if (filtered.length === 0) {
+          gridEl.innerHTML = '<div class="col-span-full text-center py-16 text-slate-500 text-sm">Tidak ada foto yang cocok dengan pencarian/filter.</div>';
+        } else {
+          gridEl.innerHTML = filtered.map(p => {
+            const realIdx = g.photos.findIndex(x => x.file === p.file);
+            return `
+              <div onclick="toggleClientPhoto(${realIdx})" class="relative group cursor-pointer rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-800 aspect-[4/5] transition-all duration-200 ${p.selected ? 'ring-4 ring-brand-accent scale-[0.98]' : 'hover:shadow-lg'}">
+                <img src="${p.url}" referrerpolicy="no-referrer" alt="${p.file}" class="w-full h-full object-contain bg-slate-900 group-hover:scale-105 transition duration-300">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
+                <div class="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition ${p.selected ? 'bg-brand-accent text-white shadow-lg scale-105' : 'bg-black/40 text-white/90 border border-white/40'}">
+                  <i data-lucide="check" class="w-4 h-4"></i>
+                </div>
+                <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
+                  <span class="font-mono text-xs font-semibold drop-shadow">${p.file}</span>
+                  ${p.selected ? '<span class="text-[10px] font-bold bg-brand-accent px-2 py-0.5 rounded-full">Dipilih</span>' : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      } else {
+        gridEl.classList.add('hidden');
+        swipeEl.classList.remove('hidden');
+        if (filtered.length === 0) {
+          swipeEl.innerHTML = '<div class="text-center py-16 text-slate-500 text-sm">Tidak ada foto untuk ditampilkan.</div>';
+        } else {
+          if (clientSwipeIndex >= filtered.length) clientSwipeIndex = 0;
+          if (clientSwipeIndex < 0) clientSwipeIndex = filtered.length - 1;
+          const p = filtered[clientSwipeIndex];
+          const realIdx = g.photos.findIndex(x => x.file === p.file);
+
+          swipeEl.innerHTML = `
+            <div class="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
+              <div class="relative aspect-[4/5] bg-slate-200 dark:bg-slate-800">
+                <img src="${p.url}" alt="${p.file}" class="w-full h-full object-cover" />
+                <div class="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/50 backdrop-blur text-white text-xs font-mono">
+                  ${clientSwipeIndex + 1} / ${filtered.length} · ${p.file}
+                </div>
+                ${p.selected ? '<div class="absolute top-3 right-3 px-3 py-1 rounded-full bg-brand-accent text-white text-xs font-bold shadow flex items-center gap-1"><i data-lucide="check" class="w-3.5 h-3.5"></i> Dipilih</div>' : ''}
+              </div>
+              <div class="p-4 flex items-center justify-between gap-3">
+                <button onclick="swipeClientPhoto(-1)" class="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <button onclick="toggleClientPhoto(${realIdx})" class="flex-1 py-3 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 ${p.selected ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-brand-accent text-white shadow-lg'}">
+                  <i data-lucide="${p.selected ? 'x' : 'heart'}" class="w-4 h-4"></i>
+                  ${p.selected ? 'Batalkan Pilihan' : 'Pilih Foto Ini'}
+                </button>
+                <button onclick="swipeClientPhoto(1)" class="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function swipeClientPhoto(delta) {
+      clientSwipeIndex += delta;
+      renderClientGallery();
+    }
+
+    function toggleClientPhoto(realIdx) {
+      const g = galleries.find(x => x.id === activeClientGalleryId);
+      if (!g) return;
+      const p = g.photos[realIdx];
+      const currentSelected = g.photos.filter(x => x.selected && !x.hidden).length;
+
+      if (!p.selected && currentSelected >= g.maxSelect) {
+        showToast(`Maksimal pilihan adalah ${g.maxSelect} foto. Batalkan satu foto terlebih dahulu.`, 'info');
+        return;
+      }
+
+      p.selected = !p.selected;
+      saveGalleries();
+      renderClientGallery();
+    }
+
+    function submitClientSelection() {
+      const g = galleries.find(x => x.id === activeClientGalleryId);
+      if (!g) return;
+      const selected = g.photos.filter(p => p.selected && !p.hidden);
+      if (selected.length === 0) {
+        showToast('Silakan pilih minimal 1 foto sebelum mengirim.', 'info');
+        return;
+      }
+
+      g.status = 'Selesai Dipilih';
+      saveGalleries();
+      renderClientGallery();
+
+      const isIsolated = window.location.href.includes('#galeri=');
+      const modalActions = isIsolated
+        ? [
+            { label: 'Selesai', class: 'px-4 py-2 rounded-xl bg-brand-accent text-white text-sm font-semibold', onClick: closeModal }
+          ]
+        : [
+            { label: 'Tutup', class: 'px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold', onClick: closeModal },
+            { label: 'Lihat di Dashboard Admin', class: 'px-4 py-2 rounded-xl bg-brand-accent text-white text-sm font-semibold', onClick: () => {
+              closeModal();
+              switchView('admin');
+              jumpToPicker(g.id);
+            }}
+          ];
+
+      openModal({
+        title: 'Pilihan Berhasil Dikirim!',
+        subtitle: `${g.name} · ${selected.length} / ${g.maxSelect} foto`,
+        body: `
+          <p class="mb-3">${isIsolated ? 'Terima kasih! Pilihan foto kamu telah berhasil dikirim ke fotografer.' : 'Status galeri di Dashboard Admin telah otomatis diperbarui menjadi <strong>Selesai Dipilih</strong>.'}</p>
+          <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-xs break-all">
+            ${selected.map(p => p.file).join(', ')}
+          </div>
+        `,
+        icon: 'check-circle-2',
+        iconClass: 'bg-emerald-500/15 text-emerald-500',
+        actions: modalActions
+      });
+    }
+
+    // ----------------------------------------------------------------------
+    // UTILITIES: TOAST, MODAL, CLIPBOARD
+    // ----------------------------------------------------------------------
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-emerald-500/40',
+        info: 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-sky-500/40'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-item px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'info'}" class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0"></i><span>${message}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function openModal({ title, subtitle = '', body, icon = 'info', iconClass = 'bg-emerald-500/10 text-emerald-500', actions = [] }) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-subtitle').textContent = subtitle;
+      document.getElementById('modal-body').innerHTML = body;
+      const iconWrap = document.getElementById('modal-icon-wrap');
+      iconWrap.className = `w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${iconClass}`;
+      document.getElementById('modal-icon').setAttribute('data-lucide', icon);
+
+      const actWrap = document.getElementById('modal-actions');
+      actWrap.innerHTML = '';
+      actions.forEach(a => {
+        const b = document.createElement('button');
+        b.className = a.class;
+        b.textContent = a.label;
+        b.onclick = a.onClick;
+        actWrap.appendChild(b);
+      });
+
+      const modal = document.getElementById('app-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('app-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyToClipboard(text, successMsg) {
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg, 'success');
+        } catch (err) {
+          showToast('Gagal menyalin otomatis. Salin manual: ' + text, 'info');
+        }
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg, 'success'))
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    // ----------------------------------------------------------------------
+    // INITIALIZATION
+    // ----------------------------------------------------------------------
+    function applyClientIsolationUI() {
+      const backBtn = document.getElementById('client-back-admin-btn');
+      const landingBtn = document.getElementById('client-landing-btn');
+      if (backBtn) backBtn.classList.toggle('hidden', isIsolatedClientMode);
+      if (landingBtn) {
+        if (isIsolatedClientMode) {
+          landingBtn.classList.add('hidden');
+          landingBtn.classList.remove('sm:inline-flex');
+        } else {
+          landingBtn.classList.add('sm:inline-flex');
+        }
+      }
+    }
+
+    function initFromHashOrDefault() {
+      loadState();
+
+      const rawHash = decodeURIComponent(window.location.hash || '');
+      const match = rawHash.match(/#galeri=([a-zA-Z0-9_-]+)/);
+
+      if (match && match[1]) {
+        const galId = match[1];
+        isIsolatedClientMode = true;
+        applyClientIsolationUI();
+
+        document.getElementById('view-landing')?.classList.add('hidden');
+        document.getElementById('view-admin')?.classList.add('hidden');
+        document.getElementById('view-client')?.classList.remove('hidden');
+
+        const exists = galleries.some(g => g.id === galId);
+        if (exists) {
+          activeClientGalleryId = galId;
+          renderClientGallery();
+        } else {
+          activeClientGalleryId = galleries[0]?.id || null;
+          document.getElementById('client-project-title').textContent = 'Galeri tidak ditemukan di browser ini';
+          document.getElementById('client-grid-container').innerHTML =
+            '<div class="col-span-full text-center py-16 text-slate-400 text-sm">Data galeri tersimpan di penyimpanan lokal browser (localStorage). Buka link di browser/origin yang sama dengan saat galeri dibuat.</div>';
+        }
+        lucide.createIcons();
+        return;
+      }
+
+      isIsolatedClientMode = false;
+      applyClientIsolationUI();
+      renderHeroMock();
+      renderPromoGrid();
+      selectProTab('sortir');
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', initFromHashOrDefault);
+    window.addEventListener('hashchange', initFromHashOrDefault);
+
+    function editGalleryDeadline(id) {
+      const g = galleries.find(x => x.id === id);
+      if (!g) return;
+      const newDate = prompt(`Ubah Deadline untuk "${g.name}" (format: YYYY-MM-DD):`, g.deadline);
+      if (!newDate) return;
+      g.deadline = newDate.trim();
+      saveGalleries();
+      renderAdminGalleryList();
+      showToast('Deadline berhasil diperbarui!', 'success');
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY_GALLERIES && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            galleries = parsed;
+            const adminView = document.getElementById('view-admin');
+            if (adminView && !adminView.classList.contains('hidden')) {
+              renderAdminGalleryList();
+            }
+          }
+        } catch (_) {}
+      }
+    });
+
+
+    (() => {
+  const slideA = document.getElementById('fc-bg-a');
+  const slideB = document.getElementById('fc-bg-b');
+  if (!slideA || !slideB) return;
+
+  const fallbackPhotos = [
+    'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=70',
+    'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1600&q=70',
+    'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=70'
+  ];
+
+  const isCleanPhoto = (photo) => {
+    const label = `${photo?.file || ''} ${photo?.name || ''} ${photo?.title || ''}`.toLowerCase();
+    return !/(spanduk|banner|flyer|poster|undangan)/.test(label);
+  };
+
+  const extractUrl = (photo) => {
+    const raw = photo?.url || photo?.thumb || photo?.src || '';
+    if (!raw || raw.startsWith('data:image/svg+xml')) return '';
+    return raw;
+  };
+
+  const getPhotos = () => {
+    const list = [];
+
+    if (typeof galleries !== 'undefined' && Array.isArray(galleries)) {
+      for (const g of galleries) {
+        for (const p of (g.photos || [])) {
+          if (!isCleanPhoto(p)) continue;
+          const url = extractUrl(p);
+          if (url) list.push(url);
+        }
+      }
+    }
+
+    if (list.length < 2 && typeof DUMMY_PHOTO_POOL !== 'undefined' && Array.isArray(DUMMY_PHOTO_POOL)) {
+      for (const p of DUMMY_PHOTO_POOL) {
+        if (!isCleanPhoto(p)) continue;
+        const url = extractUrl(p);
+        if (url) list.push(url);
+      }
+    }
+
+    const unique = [...new Set(list)].slice(0, 8);
+    return unique.length >= 2 ? unique : fallbackPhotos;
+  };
+
+  let idx = 0;
+  let activeEl = slideA;
+  let idleEl = slideB;
+
+  const photos = getPhotos();
+  activeEl.style.backgroundImage = `url("${photos[0]}")`;
+
+  setInterval(() => {
+    if (document.hidden) return;
+    const list = getPhotos();
+    idx = (idx + 1) % list.length;
+
+    const nextUrl = list[idx];
+    const preloader = new Image();
+    preloader.onload = () => {
+      idleEl.style.backgroundImage = `url("${nextUrl}")`;
+      idleEl.classList.remove('is-active');
+      void idleEl.offsetWidth; // paksa reflow agar transisi transform reset
+
+      idleEl.classList.add('is-active');
+      activeEl.classList.remove('is-active');
+
+      [activeEl, idleEl] = [idleEl, activeEl];
+    };
+    preloader.src = nextUrl;
+  }, 6500);
+})();
+
+
+function syncBannerAdminControls() {
+  const isAdmin = typeof isAdminAuthenticated === 'function' && isAdminAuthenticated();
+  const controls = document.getElementById('fc-banner-admin-controls');
+  if (controls) {
+    controls.classList.toggle('hidden', !isAdmin);
+    controls.classList.toggle('flex', isAdmin);
+  }
+}
+
+(() => {
+  const KEY_MAIN = 'fain_capture_top_banner_single_v1';
+  const DEFAULT_IMG = 'StarLight.jpeg';
+
+  const heroImg = document.getElementById('fc-hero-banner-img');
+  const adminBox = document.getElementById('fc-admin-banner-box');
+  const adminInput = document.getElementById('fc-admin-banner-input');
+  const adminReset = document.getElementById('fc-admin-banner-reset');
+  const adminPreview = document.getElementById('fc-admin-banner-preview');
+  if (!heroImg) return;
+
+  const canManageBanner = () =>
+    typeof isAdminAuthenticated === 'function' &&
+    isAdminAuthenticated() &&
+    (typeof isIsolatedClientMode === 'undefined' || !isIsolatedClientMode);
+
+  const applyBannerImages = () => {
+    const src = localStorage.getItem(KEY_MAIN) || DEFAULT_IMG;
+    heroImg.src = src;
+    if (adminPreview) adminPreview.src = src;
+    if (adminBox) {
+      const allowed = canManageBanner();
+      adminBox.classList.toggle('hidden', !allowed);
+      if (adminInput) adminInput.disabled = !allowed;
+      if (adminReset) adminReset.disabled = !allowed;
+    }
+  };
+
+  const compressDataUrl = (file, maxW = 1600, quality = 0.8) => new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  applyBannerImages();
+
+  adminInput?.addEventListener('change', async (e) => {
+    if (!canManageBanner()) {
+      e.target.value = '';
+      return;
+    }
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const dataUrl = await compressDataUrl(file);
+    try {
+      localStorage.setItem(KEY_MAIN, dataUrl);
+      applyBannerImages();
+      if (typeof showToast === 'function') showToast('Foto banner berhasil diperbarui.', 'success');
+    } catch (_) {
+      if (typeof showToast === 'function') showToast('Ukuran foto terlalu besar untuk localStorage.', 'info');
+    }
+    e.target.value = '';
+  });
+
+  adminReset?.addEventListener('click', () => {
+    if (!canManageBanner()) return;
+    localStorage.removeItem(KEY_MAIN);
+    applyBannerImages();
+    if (typeof showToast === 'function') showToast('Foto banner dikembalikan ke bawaan.', 'info');
+  });
+
+  if (typeof switchAdminTab === 'function') {
+    const origSwitchAdminTab = switchAdminTab;
+    window.switchAdminTab = function(tab) {
+      origSwitchAdminTab(tab);
+      if (tab === 'branding') applyBannerImages();
+    };
+  }
+})();
+
+
+(() => {
+  const GALLERY_DATA = {
+    wisuda: {
+      label: 'Portofolio Foto Wisuda (20 Foto)',
+      items: [
+        { title: 'Wisuda 01 — Prosesi Kelulusan', tag: 'WISUDA · CANDID', src: 'assets/wisuda/wisuda-01.jpg' },
+        { title: 'Wisuda 02 — Potret Keluarga', tag: 'WISUDA · FAMILY', src: 'assets/wisuda/wisuda-02.jpg' },
+        { title: 'Wisuda 03 — Sesi Outdoor Kampus', tag: 'WISUDA · OUTDOOR', src: 'assets/wisuda/wisuda-03.jpg' },
+        { title: 'Wisuda 04 — Couple Graduation', tag: 'WISUDA · COUPLE', src: 'assets/wisuda/wisuda-04.jpg' },
+        { title: 'Wisuda 05 — Bestie & Squad', tag: 'WISUDA · GROUP', src: 'assets/wisuda/wisuda-05.jpg' },
+        { title: 'Wisuda 06 — Solo Portrait Toga', tag: 'WISUDA · PORTRAIT', src: 'assets/wisuda/wisuda-06.jpg' },
+        { title: 'Wisuda 07 — Lempar Toga', tag: 'WISUDA · CANDID', src: 'assets/wisuda/wisuda-07.jpg' },
+        { title: 'Wisuda 08 — Detail Buket & Toga', tag: 'WISUDA · DETAIL', src: 'assets/wisuda/wisuda-08.jpg' },
+        { title: 'Wisuda 09 — Pelukan Orang Tua', tag: 'WISUDA · EMOTIONAL', src: 'assets/wisuda/wisuda-09.jpg' },
+        { title: 'Wisuda 10 — Golden Hour Kampus', tag: 'WISUDA · OUTDOOR', src: 'assets/wisuda/wisuda-10.jpg' },
+        { title: 'Wisuda 11 — Foto Studio Minimalis', tag: 'WISUDA · STUDIO', src: 'assets/wisuda/wisuda-11.jpg' },
+        { title: 'Wisuda 12 — Pose Tangga Fakultas', tag: 'WISUDA · ARCHITECTURAL', src: 'assets/wisuda/wisuda-12.jpg' },
+        { title: 'Wisuda 13 — Sesi Bersama Dosen', tag: 'WISUDA · GROUP', src: 'assets/wisuda/wisuda-13.jpg' },
+        { title: 'Wisuda 14 — Candid Tertawa Lepas', tag: 'WISUDA · CANDID', src: 'assets/wisuda/wisuda-14.jpg' },
+        { title: 'Wisuda 15 — Close-Up Senyum Kelulusan', tag: 'WISUDA · PORTRAIT', src: 'assets/wisuda/wisuda-15.jpg' },
+        { title: 'Wisuda 16 — Walking Shot Koridor', tag: 'WISUDA · EDITORIAL', src: 'assets/wisuda/wisuda-16.jpg' },
+        { title: 'Wisuda 17 — Foto Ijazah & Medali', tag: 'WISUDA · DETAIL', src: 'assets/wisuda/wisuda-17.jpg' },
+        { title: 'Wisuda 18 — Sesi Keluarga Besar', tag: 'WISUDA · FAMILY', src: 'assets/wisuda/wisuda-18.jpg' },
+        { title: 'Wisuda 19 — Siluet Sore Hari', tag: 'WISUDA · OUTDOOR', src: 'assets/wisuda/wisuda-19.jpg' },
+        { title: 'Wisuda 20 — Penutup Hari Wisuda', tag: 'WISUDA · STORY', src: 'assets/wisuda/wisuda-20.jpg' }
+      ]
+    },
+    interior: {
+      label: 'Portofolio Foto Interior (20 Foto)',
+      items: [
+        { title: 'Interior 01 — Living Room Modern', tag: 'INTERIOR · RESIDENCE', src: 'assets/interior/interior-01.jpg' },
+        { title: 'Interior 02 — Warm Cafe & Lounge', tag: 'INTERIOR · CAFE', src: 'assets/interior/interior-02.jpg' },
+        { title: 'Interior 03 — Minimalist Villa Suite', tag: 'INTERIOR · VILLA', src: 'assets/interior/interior-03.jpg' },
+        { title: 'Interior 04 — Architectural Detail', tag: 'INTERIOR · EDITORIAL', src: 'assets/interior/interior-04.jpg' },
+        { title: 'Interior 05 — Kitchen & Dining Set', tag: 'INTERIOR · RESIDENCE', src: 'assets/interior/interior-05.jpg' },
+        { title: 'Interior 06 — Master Bedroom Suite', tag: 'INTERIOR · HOTEL', src: 'assets/interior/interior-06.jpg' },
+        { title: 'Interior 07 — Coffee Bar Angle', tag: 'INTERIOR · CAFE', src: 'assets/interior/interior-07.jpg' },
+        { title: 'Interior 08 — Lobby & Reception Area', tag: 'INTERIOR · COMMERCIAL', src: 'assets/interior/interior-08.jpg' },
+        { title: 'Interior 09 — Natural Light Corner', tag: 'INTERIOR · AMBIENCE', src: 'assets/interior/interior-09.jpg' },
+        { title: 'Interior 10 — Workspace & Studio', tag: 'INTERIOR · OFFICE', src: 'assets/interior/interior-10.jpg' },
+        { title: 'Interior 11 — Bathroom Spa Concept', tag: 'INTERIOR · VILLA', src: 'assets/interior/interior-11.jpg' },
+        { title: 'Interior 12 — Showroom Display', tag: 'INTERIOR · RETAIL', src: 'assets/interior/interior-12.jpg' },
+        { title: 'Interior 13 — Staircase Geometry', tag: 'INTERIOR · ARCHITECTURAL', src: 'assets/interior/interior-13.jpg' },
+        { title: 'Interior 14 — Outdoor Terrace', tag: 'INTERIOR · TROPICAL', src: 'assets/interior/interior-14.jpg' },
+        { title: 'Interior 15 — Dining Table Styling', tag: 'INTERIOR · DETAIL', src: 'assets/interior/interior-15.jpg' },
+        { title: 'Interior 16 — Boutique Hotel Hallway', tag: 'INTERIOR · HOTEL', src: 'assets/interior/interior-16.jpg' },
+        { title: 'Interior 17 — Evening Lighting Mood', tag: 'INTERIOR · NIGHT', src: 'assets/interior/interior-17.jpg' },
+        { title: 'Interior 18 — Cozy Reading Nook', tag: 'INTERIOR · RESIDENCE', src: 'assets/interior/interior-18.jpg' },
+        { title: 'Interior 19 — Custom Furniture Shot', tag: 'INTERIOR · PRODUCT', src: 'assets/interior/interior-19.jpg' },
+        { title: 'Interior 20 — Wide Room Overview', tag: 'INTERIOR · WIDE', src: 'assets/interior/interior-20.jpg' }
+      ]
+    },
+    wedding: {
+      label: 'Portofolio Foto Wedding (20 Foto)',
+      items: [
+        { title: 'Wedding 01 — Akad & Couple Portrait', tag: 'WEDDING · COUPLE', src: 'assets/wedding/wedding-01.jpg' },
+        { title: 'Wedding 02 — Reception Celebration', tag: 'WEDDING · RECEPTION', src: 'assets/wedding/wedding-02.jpg' },
+        { title: 'Wedding 03 — Romantic Detail & Decor', tag: 'WEDDING · DETAIL', src: 'assets/wedding/wedding-03.jpg' },
+        { title: 'Wedding 04 — Golden Hour Prewedding', tag: 'WEDDING · PREWED', src: 'assets/wedding/wedding-04.jpg' },
+        { title: 'Wedding 05 — Ring & Hand Bouquet', tag: 'WEDDING · DETAIL', src: 'assets/wedding/wedding-05.jpg' },
+        { title: 'Wedding 06 — Preparation & Makeup', tag: 'WEDDING · PREP', src: 'assets/wedding/wedding-06.jpg' },
+        { title: 'Wedding 07 — First Look Moment', tag: 'WEDDING · EMOTIONAL', src: 'assets/wedding/wedding-07.jpg' },
+        { title: 'Wedding 08 — Sungkeman Orang Tua', tag: 'WEDDING · FAMILY', src: 'assets/wedding/wedding-08.jpg' },
+        { title: 'Wedding 09 — Pelaminan Overview', tag: 'WEDDING · VENUE', src: 'assets/wedding/wedding-09.jpg' },
+        { title: 'Wedding 10 — Walking Down the Aisle', tag: 'WEDDING · CANDID', src: 'assets/wedding/wedding-10.jpg' },
+        { title: 'Wedding 11 — Potret Keluarga Inti', tag: 'WEDDING · FAMILY', src: 'assets/wedding/wedding-11.jpg' },
+        { title: 'Wedding 12 — Candid Senyum Pengantin', tag: 'WEDDING · CANDID', src: 'assets/wedding/wedding-12.jpg' },
+        { title: 'Wedding 13 — Sesi Bridesmaids & Groomsmen', tag: 'WEDDING · GROUP', src: 'assets/wedding/wedding-13.jpg' },
+        { title: 'Wedding 14 — Detail Busana & Aksesori', tag: 'WEDDING · DETAIL', src: 'assets/wedding/wedding-14.jpg' },
+        { title: 'Wedding 15 — Suasana Tamu Undangan', tag: 'WEDDING · RECEPTION', src: 'assets/wedding/wedding-15.jpg' },
+        { title: 'Wedding 16 — Intimate Couple Close-Up', tag: 'WEDDING · PORTRAIT', src: 'assets/wedding/wedding-16.jpg' },
+        { title: 'Wedding 17 — Dinner & Toast Night', tag: 'WEDDING · NIGHT', src: 'assets/wedding/wedding-17.jpg' },
+        { title: 'Wedding 18 — Siluet Lampu Resepsi', tag: 'WEDDING · EDITORIAL', src: 'assets/wedding/wedding-18.jpg' },
+        { title: 'Wedding 19 — Pelukan Hangat Sahabat', tag: 'WEDDING · CANDID', src: 'assets/wedding/wedding-19.jpg' },
+        { title: 'Wedding 20 — Penutup Hari Bahagia', tag: 'WEDDING · STORY', src: 'assets/wedding/wedding-20.jpg' }
+      ]
+    }
+  };
+
+  const showcase = document.getElementById('fc-category-showcase');
+  const titleEl = document.getElementById('fc-showcase-title');
+  const gridEl = document.getElementById('fc-showcase-grid');
+  const closeBtn = document.getElementById('fc-close-showcase');
+
+  const lightbox = document.getElementById('fc-lightbox');
+  const lbImg = document.getElementById('fc-lightbox-img');
+  const lbCaption = document.getElementById('fc-lightbox-caption');
+  const lbClose = document.getElementById('fc-lightbox-close');
+
+  function renderCategory(cat, shouldScroll = true) {
+    const data = GALLERY_DATA[cat];
+    if (!data || !showcase || !gridEl) return;
+
+    titleEl.textContent = data.label;
+    gridEl.innerHTML = data.items.map((item) => `
+      <button type="button" data-lb-src="${item.src}" data-lb-title="${item.title}" class="group text-left rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:border-amber-400 transition">
+        <div class="aspect-[4/3] overflow-hidden">
+          <img src="${item.src}" alt="${item.title}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+        </div>
+        <div class="p-3 space-y-1">
+          <span class="text-[10px] font-bold tracking-wider text-amber-500 dark:text-amber-300">${item.tag}</span>
+          <p class="text-xs sm:text-sm font-bold leading-snug">${item.title}</p>
+        </div>
+      </button>
+    `).join('');
+
+    document.querySelectorAll('.fc-cat-tab').forEach((btn) => {
+      const active = btn.dataset.tabCat === cat;
+      btn.className = active
+        ? 'fc-cat-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-pink-500 via-amber-400 to-yellow-300 text-slate-950 transition'
+        : 'fc-cat-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:opacity-90 transition';
+    });
+
+    showcase.classList.remove('hidden');
+    if (shouldScroll) showcase.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  document.querySelectorAll('[data-open-gallery]').forEach((btn) => {
+    btn.addEventListener('click', () => renderCategory(btn.dataset.openGallery, true));
+  });
+
+  document.querySelectorAll('[data-tab-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => renderCategory(btn.dataset.tabCat, false));
+  });
+
+  closeBtn?.addEventListener('click', () => showcase.classList.add('hidden'));
+
+  gridEl?.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-lb-src]');
+    if (!card) return;
+    lbImg.src = card.dataset.lbSrc;
+    lbImg.alt = card.dataset.lbTitle;
+    lbCaption.textContent = card.dataset.lbTitle;
+    lightbox.classList.remove('hidden');
+  });
+
+  lbClose?.addEventListener('click', () => lightbox.classList.add('hidden'));
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) lightbox.classList.add('hidden');
+  });
+})();
+
+  </script>
+</body>
+</html>
