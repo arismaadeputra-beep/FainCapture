@@ -1978,7 +1978,7 @@ body > *:not(.fc-bg-stage) {
         const selCount = visiblePhotos.filter(p => p.selected).length;
         const pct = Math.min(100, Math.round((selCount / g.maxSelect) * 100));
         const isDone = g.status === 'Selesai Dipilih';
-        const thumb = visiblePhotos[0]?.url || 'StarLight.jpeg';
+        const thumb = visiblePhotos[0]?.url || 'DIL00132.JPG';
         const isRealDrive = g.photos.some(p => Boolean(p.driveId));
 
         return `
@@ -2859,7 +2859,7 @@ function syncBannerAdminControls() {
 
 (() => {
   const KEY_MAIN = 'fain_capture_top_banner_single_v1';
-  const DEFAULT_IMG = 'StarLight.jpeg';
+  const DEFAULT_IMG = 'DIL00132.JPG';
 
   const heroImg = document.getElementById('fc-hero-banner-img');
   const adminBox = document.getElementById('fc-admin-banner-box');
